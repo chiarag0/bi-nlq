@@ -1,0 +1,188 @@
+table: activity
+schema: public
+grain: "Una riga per attività svolta da un dipendente in un giorno.
+  Ogni riga rappresenta una singola attività con fascia oraria
+  precisa. Un dipendente può avere più attività nello stesso giorno."
+
+descrizione_it: >
+  Registro delle attività operative svolte dal personale. Contiene
+  il dettaglio delle mansioni eseguite da ciascun dipendente durante
+  il turno, con fascia oraria, centro di costo e risorse associate.
+  I nomi delle attività sono specifici per cliente e variano per
+  installazione.
+
+sinonimi_it:
+  - attività
+  - mansione
+  - compito
+  - task
+  - operazione
+  - lavoro svolto
+
+relazioni:
+  - tabella: employee
+    join: "activity.employee = employee.id"
+    nota: "Dipendente che ha svolto l'attività"
+  - tabella: shift
+    join: "activity.employee = shift.employee
+      AND activity.day = shift.day"
+    nota: "Turno del dipendente nello stesso giorno"
+
+colonne:
+
+  - nome: employee
+    tipo: varchar
+    nullable: true
+    descrizione: "Matricola del dipendente che ha svolto l'attività.
+      Foreign key verso employee.id."
+    sinonimi_it:
+      - matricola
+      - dipendente
+      - addetto
+    esempio: "1745, 60030, 1555, 1188, 362, 51"
+    nota_query: >
+
+  - nome: day
+    tipo: date
+    nullable: true
+    formato: "YYYY-MM-DD"
+    descrizione: "Data in cui è stata svolta l'attività."
+    sinonimi_it:
+      - giorno
+      - data
+      - data attività
+
+  - nome: name
+    tipo: varchar
+    nullable: true
+    descrizione: "Nome dell'attività svolta. I valori sono liberi
+      e specifici per cliente e variano significativamente tra
+      installazioni diverse."
+    sinonimi_it:
+      - nome attività
+      - tipo attività
+      - mansione
+      - compito
+      - operazione
+    valori_esempio:
+      - gruppo: "Attività di pulizia e igiene"
+        sinonimi_it:
+          - pulizia
+          - igiene
+          - sanificazione
+          - lavaggio
+        valori_osservati:
+          ["Mop", "Spolvero", "Disinf-camerini", "Lavaggio"]
+      - gruppo: "Attività di cassa"
+        sinonimi_it:
+          - cassa
+          - chiusura cassa
+          - operazioni cassa
+        valori_osservati:
+          ["Cassa", "ChiusuraCassa"]
+      - gruppo: "Attività gestionali"
+        sinonimi_it:
+          - gestione
+          - monitoraggio
+          - prechiusura
+          - chiusura
+          - cartellinamento
+        valori_osservati:
+          ["Monitoraggio", "Prechiusura", "Cartellinamento",
+           "Chiusura", "Caporullo"]
+      - gruppo: "Attività di reparto"
+        sinonimi_it:
+          - reparto
+          - calzature
+          - bici
+          - stagionale
+        valori_osservati:
+          ["CalzatureDonna", "CalzatureBambini", "CalzatureUomo", "BiciTrekking",
+           "Stagionale", "Stampelle", "Specchi_negozio"]
+      - gruppo: "Attività amministrative e informatiche"
+        sinonimi_it:
+          - web
+          - informatica
+          - amministrazione
+        valori_osservati:
+          ["Web", "Roll_nuovo"]
+    nota: >
+      I valori osservati sono un sottoinsieme degli esempi disponibili.
+      L'elenco completo varia per cliente. Per ottenere tutti i valori
+      presenti nel DB:
+      SELECT DISTINCT name FROM activity ORDER BY name
+
+  - nome: costcenter
+    tipo: varchar
+    nullable: true
+    descrizione: "Centro di costo associato all'attività.
+      Stringa diretta (non JSONB)."
+    sinonimi_it:
+      - centro di costo
+      - cdc
+      - cost center
+
+  - nome: start
+    tipo: timestamp
+    nullable: true
+    formato: "YYYY-MM-DD HH:MM:SS.000"
+    descrizione: "Timestamp di inizio dell'attività.
+      Contiene sia la data che l'ora, a differenza di shift
+      e justification dove start è solo time."
+    sinonimi_it:
+      - inizio
+      - inizio attività
+      - ora inizio
+      - dalle
+      - dalle ore
+    nota_query: >
+      Per estrarre solo l'orario: start::time
+      Per filtrare per data: DATE(start) = '2025-03-01'
+
+  - nome: end
+    tipo: timestamp
+    nullable: true
+    formato: "YYYY-MM-DD HH:MM:SS.000"
+    descrizione: "Timestamp di fine dell'attività."
+    sinonimi_it:
+      - fine
+      - fine attività
+      - ora fine
+      - alle
+      - alle ore
+
+  - nome: resource
+    tipo: varchar
+    nullable: true
+    descrizione: "Risorsa associata all'attività. Potrebbe
+      rappresentare una risorsa fisica, una postazione o un
+      identificativo di sistema."
+    sinonimi_it:
+      - risorsa
+      - strumento
+
+  - nome: properties
+    tipo: jsonb
+    nullable: true
+    descrizione: "Proprietà aggiuntive dell'attività. Struttura
+      variabile e client-specific."
+    sinonimi_it:
+      - proprietà
+      - attributi
+      - dati aggiuntivi
+
+note_generali: >
+  Activity è la tabella di dettaglio operativo — registra cosa ha
+  fatto ogni dipendente durante il turno e quando. Complementare
+  a shift (che registra i totali giornalieri) e a justification
+  (che registra assenze e anomalie). A differenza di shift e
+  justification, start ed end sono timestamp completi (data + ora).
+  I nomi delle attività sono liberi e variano per cliente: per
+  analisi su attività specifiche verificare prima i valori presenti
+  con SELECT DISTINCT name FROM activity.
+
+avvertenze:
+  - "start ed end sono TIMESTAMP (data + ora), non TIME come in shift"
+  - "Per calcolare la durata: EXTRACT(EPOCH FROM (end - start)) / 60"
+  - "I valori di name sono client-specific: verificare con
+    SELECT DISTINCT name FROM activity prima di filtrare"

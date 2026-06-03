@@ -1,0 +1,247 @@
+table: division
+schema: public
+grain: "Una riga per divisione organizzativa. Ogni riga rappresenta
+  un nodo della gerarchia aziendale a tre livelli: azienda radice,
+  unità produttiva, area operativa."
+row_count_approx: ~
+last_updated: ~
+
+descrizione_it: >
+  Anagrafica delle divisioni organizzative. Contiene Unità Produttive (UP) 
+  e aree operative (Aree Vendita, Magazzini, Aree Extra). 
+  Ogni UP raggruppa le aree operative di una stessa città o sede.
+
+sinonimi_it:
+  - divisione
+  - reparto
+  - area
+  - punto vendita
+  - unità produttiva
+  - negozio
+  - magazzino
+  - struttura organizzativa
+
+primary_key: costcenter
+
+gerarchia: >
+  Livello 1 — Unità Produttiva (UP)
+    parent = 1 (sempre)
+    name inizia con 'UP'
+    tag = '_SUM'
+
+  Livello 2 — Aree operative 
+    parent = id costcenter della UP di appartenenza
+
+
+Tre tipi distinti per tag e nome:
+
+  Area Vendita → tag = 'PDV', name inizia con 'Area Vendita'
+      Esempi: Area Vendita Aprilia, Area Vendita Latina
+
+  Magazzino → tag = 'MAGAZZINO', name inizia con 'Magazzino'
+      Esempi: Magazzino 01
+
+  Extra → nessun tag [], name inizia con 'Extra'
+      Esempi: Extra Aprilia, Extra Latina, Extra Nettuno
+
+relazioni:
+  - tabella: employee (divisions JSONB)
+    join: "div->>'id' = division.costcenter"
+    nota: "Le divisioni di appartenenza dei dipendenti in
+      employee.divisions referenziano costcenter"
+  - tabella: shift
+    join: "shift.division = division.costcenter"
+    nota: "I turni sono associati a una divisione tramite costcenter"
+  - tabella: justification
+    join: "justification.costcenter @> to_jsonb(division.costcenter)"
+    nota: "I giustificativi possono essere associati a un
+      centro di costo corrispondente a una divisione"
+
+colonne:
+
+  - nome: costcenter
+    tipo: varchar
+    nullable: true
+    primary_key: true
+    descrizione: "Identificativo univoco della divisione.
+      Funge da chiave primaria. È il valore referenziato
+      da shift.division, employee.divisions[].id e
+      justification.costcenter."
+    sinonimi_it:
+      - id divisione
+      - codice divisione
+      - centro di costo
+      - cdc
+    esempio: "2, 68, 155, 40, 54, 77"
+
+  - nome: name
+    tipo: varchar
+    nullable: true
+    descrizione: "Nome della divisione. Il prefisso del nome
+      determina il tipo e il livello gerarchico della divisione."
+    sinonimi_it:
+      - nome divisione
+      - nome reparto
+      - nome area
+      - nome punto vendita
+      - nome negozio
+    pattern_nomi:
+      - prefisso: "UP "
+        parent: 1
+        tipo: "Unità Produttiva"
+        tag_associato: "_SUM"
+        sinonimi_it:
+          - unità produttiva
+          - UP
+          - sede
+          - città
+        esempi: ["UP Aprilia", "UP Fiano Romano",
+                 "UP Nettuno", "UP Latina"]
+      - prefisso: "Area Vendita "
+        tipo: "Punto Vendita"
+        tag_associato: "PDV"
+        sinonimi_it:
+          - area vendita
+          - punto vendita
+          - negozio
+          - PDV
+        esempi: ["Area Vendita Aprilia", "Area Vendita Latina",
+                 "Area Vendita Fiano Romano", "Area Vendita Nettuno"]
+      - prefisso: "Magazzino "
+        tipo: "Magazzino"
+        tag_associato: "MAGAZZINO"
+        sinonimi_it:
+          - magazzino
+          - deposito
+          - logistica
+        esempi: ["Magazzino 01"]
+      - prefisso: "Extra "
+        tipo: "Area Extra"
+        tag_associato: "[]"
+        sinonimi_it:
+          - extra
+          - area extra
+          - supplementare
+        esempi: ["Extra Aprilia", "Extra Latina",
+                 "Extra Nettuno", "Extra Fiano Romano"]
+
+  - nome: parent
+    tipo: varchar
+    nullable: true
+    descrizione: "costcenter della divisione madre nella
+      gerarchia. Sempre = 1 per le Unità Produttive. Per le 
+      aree operative contiene l'id della UP di appartenenza."
+    sinonimi_it:
+      - madre
+      - divisione madre
+      - unità produttiva di appartenenza
+      - livello superiore
+      - appartiene a
+
+
+  # ── COLONNE JSONB ────────────────────────────────────────────────
+
+  - nome: properties
+    tipo: jsonb
+    nullable: true
+    struttura: "Oggetto con flag che indicano quali moduli
+     sono attivi per questa divisione.
+      I valori sono stringhe 'true'/'false', non booleani."
+    sinonimi_it:
+      - proprietà
+      - moduli attivi
+      - configurazione
+      - funzionalità abilitate
+    chiavi_note:
+      SHIFT_PLANNER:
+        descrizione: "Modulo pianificazione turni attivo"
+        tipo_valore: "stringa booleana"
+        nota_query: >
+          WHERE properties->>'SHIFT_PLANNER' = 'true'
+      STAFF_SCHEDULER:
+        descrizione: "Modulo schedulazione personale attivo"
+        tipo_valore: "stringa booleana"
+        nota_query: >
+          WHERE properties->>'STAFF_SCHEDULER' = 'true'
+      ACTIVITY_PLANNER:
+        descrizione: "Modulo pianificazione attività attivo"
+        tipo_valore: "stringa booleana"
+        nota_query: >
+          WHERE properties->>'ACTIVITY_PLANNER' = 'true'
+    nota: >
+      ATTENZIONE: i valori sono stringhe 'true'/'false',
+      non booleani PostgreSQL. Usare sempre ->> per i confronti:
+      WHERE properties->>'SHIFT_PLANNER' = 'true'
+      NON: WHERE (properties->'SHIFT_PLANNER')::bool = true
+
+  - nome: tags
+    tipo: jsonb
+    nullable: true
+    struttura: "Array di stringhe. Etichette che identificano
+      il tipo operativo della divisione. Coerente con il nome:
+      PDV per Aree Vendita, MAGAZZINO per Magazzini, _SUM per UP,
+      array vuoto per Aree Extra e nodi intermedi."
+    sinonimi_it:
+      - tag
+      - tipo divisione
+      - categoria
+      - etichetta
+    valori_ammessi:
+      - valore: "PDV"
+        significato: "Punto Di Vendita. Associato alle
+          divisioni con name che inizia con 'Area Vendita'."
+        sinonimi_it:
+          - punto vendita
+          - negozio
+          - area vendita
+          - PDV
+      - valore: "MAGAZZINO"
+        significato: "Area magazzino. Associato alle
+          divisioni con name che inizia con 'Magazzino'."
+        sinonimi_it:
+          - magazzino
+          - deposito
+          - logistica
+      - valore: "_SUM"
+        significato: "Unità Produttiva aggregata. Associato
+          alle divisioni con name che inizia con 'UP',
+          che hanno parent = '1'."
+        sinonimi_it:
+          - unità produttiva
+          - UP
+          - aggregato
+          - sommario
+      - valore: "[]"
+        significato: "Nessun tag. Associato alle Aree Extra."
+        sinonimi_it:
+          - extra
+          - area extra
+          - senza tag
+
+  - nome: sections
+    tipo: jsonb
+    nullable: true
+    struttura: "Array di stringhe. Identificativi delle sezioni
+      appartenenti a questa divisione. Corrisponde agli id
+      presenti in employee.sections[].id."
+    sinonimi_it:
+      - sezioni
+      - sotto-aree
+      - aree interne
+    schema_elemento: "Stringa con id di sezione (es. '365', '333')"
+    esempio:
+      - '["365", "333", "331", "364", "1561", "335"]'
+      - '["133", "145"]'
+      - '[]'
+
+
+avvertenze:
+  - "costcenter è la chiave primaria"
+  - "I valori di properties sono stringhe 'true'/'false':
+    usare ->> non -> per i confronti"
+  - "tags = '[]' per le Aree Extra: usare = '[]'::jsonb
+    non @> per questo caso"
+  - "parent = '1' identifica le UP,
+    parent = id_UP le aree operative"
+  - "Per analisi per città aggregare per UP (parent='1')
+    e poi unire le figlie tramite parent = up.costcenter"

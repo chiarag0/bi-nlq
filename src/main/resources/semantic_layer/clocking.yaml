@@ -1,0 +1,198 @@
+table: clocking
+schema: public
+grain: "Una riga per timbratura. Ogni riga rappresenta un singolo
+  evento di timbratura di un dipendente: entrata, uscita, inizio
+  pausa o fine pausa. Un dipendente ha più timbrature per giorno."
+
+descrizione_it: >
+  Registro delle timbrature del personale. Contiene ogni evento
+  di timbratura con timestamp preciso, tipo di azione, dispositivo
+  utilizzato e flag che indicano se la timbratura è manuale o
+  automatica. È la tabella di maggior dettaglio per l'analisi
+  delle presenze effettive.
+
+sinonimi_it:
+  - timbratura
+  - timbrature
+  - cartellino
+  - presenza
+  - entrata
+  - uscita
+  - pausa
+  - badge
+  - rilevazione presenze
+
+relazioni:
+  - tabella: employee
+    join: "clocking.employee = employee.id"
+    nota: "Dipendente che ha effettuato la timbratura"
+  - tabella: shift
+    join: "clocking.employee = shift.employee
+      AND clocking.day = shift.day"
+    nota: "Turno del dipendente nello stesso giorno"
+
+colonne:
+
+  - nome: employee
+    tipo: varchar
+    nullable: true
+    descrizione: "Matricola del dipendente che ha effettuato
+      la timbratura. Foreign key verso employee.id."
+    sinonimi_it:
+      - matricola
+      - dipendente
+      - addetto
+      - lavoratore 
+    esempio: "1258, 78, 115, 4"
+
+  - nome: day
+    tipo: date
+    nullable: true
+    formato: "YYYY-MM-DD"
+    descrizione: "Data della timbratura. Usare per filtrare
+      per periodo."
+    sinonimi_it:
+      - giorno
+      - data
+      - data timbratura
+
+  - nome: ts
+    tipo: timestamp
+    nullable: true
+    formato: "YYYY-MM-DD HH:MM:SS.000"
+    descrizione: "Timestamp preciso dell'evento di timbratura.
+      Contiene data e ora esatta."
+    sinonimi_it:
+      - timestamp
+      - ora timbratura
+      - quando
+      - orario
+      - momento
+
+
+  - nome: action
+    tipo: varchar
+    nullable: true
+    descrizione: "Tipo di evento di timbratura. Indica la natura
+      della timbratura effettuata dal dipendente."
+    sinonimi_it:
+      - azione
+      - tipo timbratura
+      - evento
+      - tipo
+    valori_ammessi:
+      - valore_db: "E"
+        significato: "Entrata: il dipendente timbra all'inizio
+          del turno quando arriva in sede."
+        sinonimi_it:
+          - entrata
+          - inizio turno
+          - arrivo
+          - timbra entrata
+      - valore_db: "U"
+        significato: "Uscita: il dipendente timbra alla fine
+          del turno quando lascia la sede."
+        sinonimi_it:
+          - uscita
+          - fine turno
+          - partenza
+          - timbra uscita
+      - valore_db: "IP"
+        significato: "Inizio Pausa: il dipendente timbra quando
+          inizia la pausa."
+        sinonimi_it:
+          - inizio pausa
+          - pausa inizia
+          - va in pausa
+      - valore_db: "FP"
+        significato: "Fine Pausa: il dipendente timbra quando
+          termina la pausa e rientra al lavoro."
+        sinonimi_it:
+          - fine pausa
+          - pausa finisce
+          - rientra dalla pausa
+
+  - nome: clock
+    tipo: varchar
+    nullable: true
+    descrizione: "Identificativo del dispositivo di timbratura
+      (badge reader o terminale) utilizzato per la rilevazione."
+    sinonimi_it:
+      - dispositivo
+      - terminale
+      - badge reader
+      - lettore badge
+      - orologio
+    esempio: "SR-07022152, SR-07088236"
+
+  - nome: manual
+    tipo: boolean
+    nullable: true
+    descrizione: "Indica se la timbratura è stata inserita
+      manualmente da un operatore invece che rilevata
+      automaticamente dal dispositivo."
+    sinonimi_it:
+      - manuale
+      - inserita manualmente
+      - correzione manuale
+      - timbratura manuale
+    valori_ammessi:
+      - valore_db: true
+        sinonimi_it:
+          - manuale
+          - inserita manualmente
+      - valore_db: false
+        sinonimi_it:
+          - automatica
+          - rilevata dal dispositivo
+
+  - nome: enabled
+    tipo: boolean
+    nullable: true
+    descrizione: "Indica se la timbratura è attiva e valida.
+      Timbrature disabilitate potrebbero essere state annullate
+      o invalidate da un operatore."
+    sinonimi_it:
+      - attiva
+      - valida
+      - abilitata
+    valori_ammessi:
+      - valore_db: true
+        sinonimi_it: ["attiva", "valida", "abilitata"]
+      - valore_db: false
+        sinonimi_it: ["disattivata", "annullata", "invalidata"]
+
+  - nome: ingress
+    tipo: boolean
+    nullable: true
+    descrizione: "Flag che indica se la timbratura è di ingresso
+      (true) o di uscita/pausa (false). Probabilmente derivato
+      da action per facilitare query rapide senza parsare
+      il campo testuale."
+    sinonimi_it:
+      - ingresso
+      - entrata
+      - è entrata
+    valori_ammessi:
+      - valore_db: true
+        sinonimi_it:
+          - ingresso
+          - entrata
+          - arrivo
+      - valore_db: false
+        sinonimi_it:
+          - uscita
+          - pausa
+          - fine turno
+    nota: >
+      ingress=true corrisponde a action IN ('E', 'FP'),
+      ingress=false corrisponde a action IN ('U', 'IP').
+
+note_generali: >
+  Clocking è la tabella di maggior dettaglio sulle presenze —
+  ogni singola timbratura fisica o manuale. Complementare a shift
+  (che contiene i totali giornalieri già calcolati) e a justification
+  (che contiene le giustifiche delle anomalie). Per analisi
+  aggregate su ore lavorate preferire shift, che ha già i calcoli
+  fatti. Usare clocking per analisi sul comportamento di timbratura
+  (ritardi, mancate timbrature, timbrature manuali).

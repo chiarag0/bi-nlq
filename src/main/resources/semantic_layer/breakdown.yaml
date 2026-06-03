@@ -1,0 +1,398 @@
+table: breakdown
+schema: public
+grain: "Una riga per componente di breakdown giornaliero per
+  dipendente. Rappresenta la scomposizione delle ore di una
+  giornata lavorativa nelle sue componenti: ore ordinarie,
+  assenze, aggiunte, anomalie. Un dipendente può avere più
+  righe per lo stesso giorno."
+
+descrizione_it: >
+  Scomposizione dettagliata delle ore giornaliere per dipendente.
+  Ogni riga rappresenta una componente della giornata lavorativa:
+  ore ordinarie pianificate (ORD) o componenti in debito/credito
+  (DEBIT) come assenze, integrazioni salariali, permessi e
+  anomalie. Complementare a shift (che contiene i totali) e a
+  justification (che contiene le giustifiche formali).
+
+sinonimi_it:
+  - breakdown
+  - scomposizione ore
+  - dettaglio ore
+  - componenti giornata
+  - consuntivo dettagliato
+
+relazioni:
+  - tabella: employee
+    join: "breakdown.employee = employee.id"
+    nota: "Dipendente a cui appartiene il breakdown"
+  - tabella: shift
+    join: "breakdown.employee = shift.employee
+      AND breakdown.day = shift.day"
+    nota: "Turno del dipendente nello stesso giorno"
+  - tabella: justification
+    join: "breakdown.employee = justification.employee
+      AND breakdown.day = justification.day
+      AND breakdown.cause = justification.cause"
+    nota: "Giustificativo corrispondente per la stessa causale"
+
+colonne:
+
+  - nome: employee
+    tipo: varchar
+    nullable: true
+    descrizione: "Matricola del dipendente. Foreign key verso
+      employee.id."
+    sinonimi_it:
+      - matricola
+      - dipendente
+      - addetto
+      - identificativo
+      - lavoratore
+    esempio: "1341, 231, 118"
+
+  - nome: day
+    tipo: date
+    nullable: true
+    formato: "YYYY-MM-DD"
+    descrizione: "Data della giornata lavorativa a cui
+      appartiene il breakdown."
+    sinonimi_it:
+      - giorno
+      - data
+      - data giornata
+
+  - nome: relday
+    tipo: date
+    nullable: true
+    formato: "YYYY-MM-DD"
+    descrizione: "Giorno di riferimento contrattuale (reference
+      day) a cui il periodo viene imputato. Nella maggior parte
+      dei casi coincide con day. Può differire in casi particolari
+      come turni a cavallo della mezzanotte o giustificativi
+      inseriti in ritardo, dove il giorno effettivo e il giorno
+      contrattuale di riferimento divergono."
+    sinonimi_it:
+      - giorno di riferimento
+      - data riferimento
+      - giorno contrattuale
+
+  - nome: type
+    tipo: varchar
+    nullable: true
+    descrizione: "Categoria macroscopica del breakdown.
+      Determina se la riga rappresenta ore ordinarie o
+      una componente in debito."
+    sinonimi_it:
+      - tipo
+      - categoria
+      - tipologia
+    valori_ammessi:
+      - valore_db: "ORD"
+        significato: "Ore ordinarie pianificate. Associato
+          esclusivamente a cause = 'ORD'. Rappresenta la
+          quota standard della giornata lavorativa."
+        sinonimi_it:
+          - ordinario
+          - ore ordinarie
+          - ore base
+          - ore pianificate
+        nota_query: >
+          WHERE type = 'ORD'
+      - valore_db: "DEBIT"
+        significato: "Componente in debito o credito rispetto
+          alle ore ordinarie. Associato a tutte le cause
+          diverse da ORD: assenze, integrazioni, permessi,
+          anomalie, aggiunte."
+        sinonimi_it:
+          - debito
+          - variazione
+          - componente
+          - assenza
+          - aggiunta
+    nota: >
+      Relazione con cause: type='ORD' implica sempre
+      cause='ORD'. type='DEBIT' è associato a tutte le
+      altre cause (DEFECT, ADDITION, assenze, ecc.).
+
+  - nome: cause
+    tipo: varchar
+    nullable: true
+    descrizione: "Causale di dettaglio del breakdown. Specifica
+      la natura precisa della componente oraria."
+    sinonimi_it:
+      - causale
+      - motivazione
+      - motivo
+      - tipo componente
+    valori_ammessi:
+      - gruppo: "Ore ordinarie"
+        type_associato: "ORD"
+        sinonimi_it:
+          - ordinario
+          - ore ordinarie
+          - ore base
+        valori_db: ["ORD"]
+        nota: "Unica causa con type=ORD"
+      - gruppo: "Anomalia/Difetto"
+        type_associato: "DEBIT"
+        sinonimi_it:
+          - difetto
+          - anomalia
+          - irregolarità
+          - ore mancanti non giustificate
+        valori_db: ["DEFECT"]
+        nota: "Specifico di breakdown, non presente in
+          justification. Indica un'anomalia nel cartellino
+          da verificare."
+      - gruppo: "Aggiunta"
+        type_associato: "DEBIT"
+        sinonimi_it:
+          - aggiunta
+          - ore aggiuntive
+          - integrazione
+        valori_db: ["ADDITION"]
+        nota: "Specifico di breakdown, non presente in
+          justification. Indica ore aggiunte rispetto
+          al pianificato."
+      - gruppo: "Ore mancanti"
+        type_associato: "DEBIT"
+        sinonimi_it:
+          - ore meno
+          - ore mancanti
+          - ore in meno
+          - debito ore
+        valori_db: ["Ore meno"]
+      - gruppo: "Cassa Integrazione"
+        type_associato: "DEBIT"
+        sinonimi_it:
+          - cassa integrazione
+          - CIG
+          - CIGS
+          - cassa integrazione straordinaria
+        valori_db: ["Cassa Integrazione Guadagni Straordinaria"]
+      - gruppo: "Congedo parentale"
+        type_associato: "DEBIT"
+        sinonimi_it:
+          - congedo parentale
+          - maternità
+          - paternità
+          - congedo
+        valori_db: ["Congedo parentale giorni"]
+      - gruppo: "Maternità"
+        type_associato: "DEBIT"
+        sinonimi_it:
+          - maternità
+          - congedo maternità
+          - astensione obbligatoria
+        valori_db: ["MAT"]
+      - gruppo: "Allattamento"
+        type_associato: "DEBIT"
+        sinonimi_it:
+          - allattamento
+          - permesso allattamento
+          - riposo allattamento
+        valori_db: ["ALLATTAMENTO"]
+      - gruppo: "Malattia"
+        type_associato: "DEBIT"
+        sinonimi_it:
+          - malattia
+          - assenza per malattia
+          - certificato medico
+        valori_db: ["MALATTIA"]
+      - gruppo: "Permesso 104"
+        type_associato: "DEBIT"
+        sinonimi_it:
+          - permesso 104
+          - legge 104
+          - assistenza disabile
+        valori_db: ["PERMESSO 104"]
+      - gruppo: "CSH"
+        type_associato: "DEBIT"
+        sinonimi_it:
+          - CSH
+        valori_db: ["CSH"]
+    nota_generale: >
+      Le causali di breakdown si sovrappongono parzialmente
+      con quelle di justification, ma breakdown ha due causali
+      specifiche: DEFECT (anomalia cartellino) e ADDITION
+      (ore aggiuntive). Quando una causa è presente in entrambe
+      le tabelle, breakdown riflette il calcolo consuntivato
+      mentre justification contiene la richiesta formale.
+
+  - nome: start
+    tipo: time
+    nullable: true
+    formato: "HH:MM:SS"
+    descrizione: "Ora di inizio della componente oraria."
+    sinonimi_it:
+      - inizio
+      - ora inizio
+      - dalle
+
+  - nome: end
+    tipo: time
+    nullable: true
+    formato: "HH:MM:SS"
+    descrizione: "Ora di fine della componente oraria."
+    sinonimi_it:
+      - fine
+      - ora fine
+      - alle
+
+  - nome: duration
+    tipo: int2
+    nullable: true
+    unita: "minuti"
+    descrizione: "Durata della componente in minuti."
+    sinonimi_it:
+      - durata
+      - minuti
+      - ore
+    esempio: "215, 15, 60, 360"
+
+  - nome: statistical
+    tipo: boolean
+    nullable: true
+    descrizione: "Indica se il record è puramente statistico,
+      ovvero non incide sul calcolo delle ore reali ma viene
+      registrato a fini di rendicontazione. Analogo al
+      type='stat' in justification."
+    sinonimi_it:
+      - statistico
+      - solo statistico
+      - non conteggiato
+    valori_ammessi:
+      - valore_db: true
+        sinonimi_it: ["statistico", "solo statistico",
+                      "non conteggiato nelle ore"]
+      - valore_db: false
+        sinonimi_it: ["reale", "conteggiato", "effettivo"]
+    nota_query: >
+      Per escludere record statistici dalle analisi sulle
+      ore reali: WHERE statistical = false
+
+  - nome: anomalous
+    tipo: boolean
+    nullable: true
+    descrizione: "Indica se il record rappresenta una
+      situazione anomala che richiede verifica o intervento
+      da parte del responsabile."
+    sinonimi_it:
+      - anomalo
+      - anomalia
+      - irregolare
+      - da verificare
+    valori_ammessi:
+      - valore_db: true
+        sinonimi_it: ["anomalo", "anomalia", "irregolare",
+                      "da verificare"]
+      - valore_db: false
+        sinonimi_it: ["normale", "regolare", "ok"]
+    nota_query: >
+      Per trovare record anomali da verificare:
+      WHERE anomalous = true
+
+  - nome: costcenter
+    tipo: jsonb
+    nullable: true
+    struttura: "Array di stringhe. Centri di costo associati
+      al breakdown. Può contenere più centri di costo."
+    sinonimi_it:
+      - centro di costo
+      - cdc
+      - cost center
+    esempio: '["154"], ["36", "Test1265"], ["154", "155"]'
+    nota: >
+      Può contenere codici reali (es. "154", "36") o
+      identificativi di test (es. "Test1265"). Per analisi
+      su dati reali escludere i costcenter con prefisso
+      "Test" se necessario.
+    nota_query: >
+      Per filtrare per centro di costo:
+      WHERE costcenter @> '["154"]'
+      Per escludere costcenter di test:
+      WHERE NOT EXISTS (
+        SELECT 1 FROM jsonb_array_elements_text(costcenter) cc
+        WHERE cc ILIKE 'Test%'
+      )
+
+note_generali: >
+  Breakdown è la tabella di scomposizione analitica delle ore
+  giornaliere. Mentre shift contiene i totali giornalieri
+  (ord, abs, ovt) già calcolati, breakdown li scompone nelle
+  singole componenti con causale, fascia oraria e centro di
+  costo. È la tabella da usare per analisi di dettaglio sulle
+  componenti delle ore, non per totali aggregati (per quelli
+  usare shift). La somma di tutti i duration con type='ORD'
+  dovrebbe corrispondere a shift.ord, la somma dei DEBIT
+  con causali di assenza a shift.abs.
+
+avvertenze:
+  - "duration è in minuti: dividere per 60.0 per le ore"
+  - "type='ORD' ha sempre cause='ORD', type='DEBIT' ha
+    tutte le altre cause"
+  - "DEFECT e ADDITION sono causali specifiche di breakdown,
+    non presenti in justification"
+  - "statistical=true indica record non conteggiati nelle
+    ore reali: escludere con WHERE statistical = false"
+  - "relday di solito = day: usare day per i filtri standard"
+  - "costcenter può contenere valori 'Test*' in ambienti
+    non produttivi"
+
+query_esempio:
+  scomposizione_giornata_dipendente: >
+    SELECT
+      b.day,
+      b.type,
+      b.cause,
+      b.start,
+      b.end,
+      b.duration / 60.0  AS ore,
+      b.anomalous
+    FROM breakdown b
+    WHERE b.employee = '1341'
+      AND b.day = '2025-03-15'
+    ORDER BY b.start
+
+  ore_assenza_per_causa_mese: >
+    SELECT
+      cause,
+      COUNT(DISTINCT employee) AS num_dipendenti,
+      SUM(duration) / 60.0    AS ore_totali
+    FROM breakdown
+    WHERE type = 'DEBIT'
+      AND day BETWEEN '2025-03-01' AND '2025-03-31'
+      AND statistical = false
+    GROUP BY cause
+    ORDER BY ore_totali DESC
+
+  anomalie_per_divisione: >
+    SELECT
+      s.division,
+      COUNT(*) AS num_anomalie,
+      SUM(b.duration) / 60.0 AS ore_anomale
+    FROM breakdown b
+    JOIN shift s ON b.employee = s.employee
+      AND b.day = s.day
+    WHERE b.anomalous = true
+      AND b.day BETWEEN '2025-01-01' AND '2025-03-31'
+    GROUP BY s.division
+    ORDER BY num_anomalie DESC
+
+  confronto_breakdown_shift: >
+    SELECT
+      s.employee,
+      s.day,
+      s.ord / 60.0                          AS shift_ore_ord,
+      SUM(b.duration) FILTER (
+        WHERE b.type = 'ORD') / 60.0        AS breakdown_ore_ord,
+      s.abs / 60.0                          AS shift_ore_ass,
+      SUM(b.duration) FILTER (
+        WHERE b.type = 'DEBIT'
+          AND b.statistical = false) / 60.0 AS breakdown_ore_debit
+    FROM shift s
+    JOIN breakdown b ON s.employee = b.employee
+      AND s.day = b.day
+    WHERE s.day = '2025-03-15'
+    GROUP BY s.employee, s.day, s.ord, s.abs
+    ORDER BY s.employee

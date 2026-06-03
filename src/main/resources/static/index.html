@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="eng">
+<head>
+    <meta charset="UTF-8">
+    <title>Conversational BI</title>
+
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<div class="container">
+
+    <h1>Conversational BI</h1>
+
+    <div class="query-section">
+
+        <textarea
+                id="queryInput"
+                placeholder="Write your query using natural language..."
+        ></textarea>
+
+        <button onclick="sendQuery()">
+            Run
+        </button>
+
+    </div>
+
+    <div id="loading" class="hidden">
+        Generating SQL and running query...
+    </div>
+
+    <div id="errorBox" class="error hidden"></div>
+
+    <div class="section">
+        <h2>Generated SQL</h2>
+        <pre id="sqlBox"></pre>
+    </div>
+
+    <div class="section">
+        <h2>Results</h2>
+        <div id="results"></div>
+    </div>
+
+</div>
+
+<script src="app.js"></script>
+
+</body>
+</html>

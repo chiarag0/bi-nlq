@@ -1,0 +1,412 @@
+table: justification
+schema: public
+grain: "Una riga per giustificativo. Ogni riga rappresenta una
+  singola istanza di assenza o presenza per un dipendente in un
+  orario specifico. Un dipendente può avere più giustificativi
+  nello stesso giorno."
+
+descrizione_it: >
+  Registro dei giustificativi del personale. Contiene assenze e
+  presenze con causale, durata, fascia oraria e stato di
+  autorizzazione. È la tabella principale per analisi su presenze,
+  assenze, permessi e integrazioni salariali.
+
+sinonimi_it:
+  - giustificativo
+  - assenza
+  - presenza
+  - permesso
+  - ferie
+  - malattia
+  - timbratura
+  - ore più
+  - ore meno
+  - cassa integrazione
+
+relazioni:
+  - tabella: employee
+    join: "justification.employee = employee.id"
+    nota: "Dipendente a cui appartiene il giustificativo"
+
+colonne:
+
+  - nome: employee
+    tipo: varchar
+    nullable: true
+    descrizione: "Matricola del dipendente a cui appartiene il
+      giustificativo. Foreign key verso employee.id."
+    sinonimi_it:
+      - matricola
+      - dipendente
+      - addetto
+
+  - nome: day
+    tipo: date
+    nullable: true
+    formato: "YYYY-MM-DD"
+    descrizione: "Data del giustificativo."
+    sinonimi_it:
+      - giorno
+      - data
+      - data giustificativo
+
+  - nome: start
+    tipo: time
+    nullable: true
+    formato: "HH:MM:SS"
+    descrizione: "Ora di inizio della fascia oraria coperta dal
+      giustificativo. Solo orario, senza data (la data è in day)."
+    sinonimi_it:
+      - inizio
+      - ora inizio
+      - dalle
+      - dalle ore
+
+  - nome: end
+    tipo: time
+    nullable: true
+    formato: "HH:MM:SS"
+    descrizione: "Ora di fine della fascia oraria coperta dal
+      giustificativo. Solo orario, senza data (la data è in day)."
+    sinonimi_it:
+      - fine
+      - ora fine
+      - alle
+      - alle ore
+
+  - nome: duration
+    tipo: int2
+    nullable: true
+    unita: "minuti"
+    descrizione: "Durata del giustificativo in minuti."
+    sinonimi_it:
+      - durata
+      - minuti
+      - ore
+      - quanto dura
+    esempio: 90
+    nota_query: >
+      La durata è sempre in minuti. Per convertire in ore:
+        duration / 60.0
+      Esempio aggregazione:
+        SUM(duration) / 60.0 AS ore_totali
+
+  - nome: type
+    tipo: varchar
+    nullable: true
+    descrizione: "Categoria del giustificativo: assenza o presenza."
+    sinonimi_it:
+      - tipo
+      - categoria
+      - tipologia
+      - natura
+    valori_ammessi:
+      - valore_db: "assenza"
+        sinonimi_it:
+          - assenza
+          - assenze
+          - non presente
+          - fuori sede
+      - valore_db: "presenza"
+        sinonimi_it:
+          - presenza
+          - presente
+          - in sede
+          - ore presenza
+    nota: >
+      Per il dettaglio della natura del giustificativo
+      usare la colonna cause. Relazione orientativa:
+      type='assenza' → ferie, malattia, permessi, cassa integrazione,
+                        assenza ingiustificata, congedo
+      type='presenza' → Ore più, ore produttive
+
+  - nome: cause
+    tipo: varchar
+    nullable: true
+    descrizione: "Causale di dettaglio del giustificativo in linguaggio
+      naturale. Specifica la natura precisa dell'evento."
+    sinonimi_it:
+      - causale
+      - motivazione
+      - motivo
+      - tipo assenza
+      - tipo presenza
+    valori_ammessi:
+      - gruppo: "Ore aggiuntive"
+        type_associato: "presenza"
+        sinonimi_it:
+          - ore più
+          - ore extra
+          - ore aggiuntive
+          - straordinario
+          - ore produttive
+        valori_db: ["Ore piu"]
+        nota: >
+          'Ore piu' (senza accento) è il valore esatto nel DB.
+          WHERE cause = 'Ore piu'
+      - gruppo: "Ore mancanti"
+        type_associato: "assenza"
+        sinonimi_it:
+          - ore meno
+          - ore mancanti
+          - ore in meno
+          - debito ore
+        valori_db: ["Ore meno"]
+      - gruppo: "Cassa Integrazione"
+        type_associato: "assenza"
+        sinonimi_it:
+          - cassa integrazione
+          - CIG
+          - CIGS
+          - cassa integrazione straordinaria
+          - ammortizzatore sociale
+        valori_db: ["Cassa Integrazione Guadagni Straordinaria"]
+        nota: >
+          Valore esatto nel DB (stringa lunga):
+          WHERE cause = 'Cassa Integrazione Guadagni Straordinaria'
+      - gruppo: "Ferie"
+        type_associato: "assenza"
+        sinonimi_it:
+          - ferie
+          - vacanze
+          - congedo ferie
+          - riposo
+        valori_db: ["FERIE"]
+        nota: "Valore in maiuscolo: WHERE cause = 'FERIE'"
+      - gruppo: "Congedo parentale"
+        type_associato: "assenza"
+        sinonimi_it:
+          - congedo parentale
+          - maternità
+          - paternità
+          - congedo
+          - astensione
+        valori_db: ["Congedo parentale giorni"]
+      - gruppo: "Maternità"
+        type_associato: "assenza"
+        sinonimi_it:
+          - maternità
+          - congedo maternità
+          - astensione obbligatoria
+        valori_db: ["MAT"]
+      - gruppo: "Malattia"
+        type_associato: "assenza"
+        sinonimi_it:
+          - malattia
+          - assenza per malattia
+          - certificato medico
+          - infortunio
+        valori_db: ["MALATTIA"]
+      - gruppo: "Permesso 104"
+        type_associato: "assenza"
+        sinonimi_it:
+          - permesso 104
+          - legge 104
+          - assistenza disabile
+          - permesso disabilità
+        valori_db: ["PERMESSO 104"]
+      - gruppo: "Assenza ingiustificata"
+        type_associato: "assenza"
+        sinonimi_it:
+          - assenza ingiustificata
+          - assenza non giustificata
+          - assenza senza giustifica
+        valori_db: ["Assenza Ingiustificata"]
+      - gruppo: "CSH"
+        type_associato: "assenza"
+        sinonimi_it:
+          - CSH
+        valori_db: ["CSH"]
+    nota_generale: >
+      Attenzione alle maiuscole: alcuni valori
+      sono in maiuscolo (FERIE, MALATTIA), altri in misto
+      (Ore piu, Assenza Ingiustificata). Usare sempre il valore
+      esatto documentato sopra nelle clausole WHERE.
+
+  - nome: auth
+    tipo: boolean
+    nullable: true
+    descrizione: "Indica se il giustificativo è stato autorizzato."
+    sinonimi_it:
+      - autorizzato
+      - approvato
+      - confermato
+      - validato
+    valori_ammessi:
+      - valore_db: true
+        sinonimi_it: ["autorizzato", "approvato", "sì", "confermato"]
+      - valore_db: false
+        sinonimi_it: ["non autorizzato", "in attesa", "no", "da approvare"]
+    nota_query: >
+      Per analisi su dati consolidati usare sempre:
+      WHERE auth = true
+
+  - nome: hourly
+    tipo: boolean
+    nullable: true
+    descrizione: "Indica se il giustificativo è di tipo orario (true)
+      o giornaliero (false)."
+    sinonimi_it:
+      - orario
+      - per ore
+      - a ore
+      - giornaliero
+
+  - nome: prod
+    tipo: boolean
+    nullable: true
+    descrizione: "Indica se il giustificativo riguarda ore produttive
+      (Ore più). True per giustificativi di tipo presenza con ore
+      aggiuntive produttive."
+    sinonimi_it:
+      - produttivo
+      - ore produttive
+      - ore più
+      - ore aggiuntive
+    valori_ammessi:
+      - valore_db: true
+        sinonimi_it: ["produttivo", "ore produttive", "ore più"]
+      - valore_db: false
+        sinonimi_it: ["non produttivo"]
+    nota_query: >
+      Equivalente a WHERE cause = 'Ore piu' per i giustificativi
+      di presenza. Preferire cause per maggiore precisione.
+
+  - nome: zm
+    tipo: boolean
+    nullable: true
+    descrizione: "Significato da chiarire con Firlab.
+      Nei dati osservati risulta sempre false."
+    nota: "TODO: chiedere a Firlab il significato di questo campo."
+
+  - nome: created
+    tipo: timestamp
+    nullable: true
+    formato: "YYYY-MM-DD HH:MM:SS.0000"
+    descrizione: "Timestamp di creazione del record nel sistema."
+    sinonimi_it:
+      - data inserimento
+      - data creazione
+      - inserito il
+      - creato il
+    esempio: "2025-03-31 13:59:07.349"
+
+  # ── COLONNE JSONB ────────────────────────────────────────────────
+
+  - nome: costcenter
+    tipo: jsonb
+    nullable: true
+    struttura: "Array di stringhe. Centri di costo associati al
+      giustificativo."
+    sinonimi_it:
+      - centro di costo
+      - cdc
+      - cost center
+    schema_elemento: "Stringa identificativa del centro di costo"
+    esempio: '["398"]'
+    query_utili:
+      filtra_per_cdc: >
+        WHERE costcenter @> '["398"]'
+      estrai_primo_cdc: >
+        costcenter->>0 AS centro_di_costo
+
+  - nome: data
+    tipo: jsonb
+    nullable: true
+    struttura: >
+      Oggetto con una singola coppia chiave-valore. La chiave è un
+      codice attività, il valore è la durata in minuti (uguale al
+      campo duration).
+    sinonimi_it:
+      - dati aggiuntivi
+      - codice attività
+      - dettaglio
+    esempio: '{"1726": 90}'
+    schema_elemento:
+      chiave: "Codice attività (stringa numerica, es. '1726')"
+      valore: "Durata in minuti (intero, corrisponde a duration)"
+    nota: >
+      Il valore numerico corrisponde sempre al campo duration.
+      La chiave è un codice attività client-specific: verificare
+      con Firlab il mapping codice → nome attività.
+    query_utili:
+      estrai_codice_attivita: >
+        SELECT employee, day,
+               key   AS codice_attivita,
+               value AS minuti
+        FROM justification,
+             jsonb_each(data) AS kv(key, value)
+        WHERE day BETWEEN '2025-01-01' AND '2025-03-31'
+
+note_generali: >
+  Justification è la tabella principale per l'analisi di presenze
+  e assenze. Rispetto alla variante 1 ha una struttura temporale
+  più pulita: start/end contengono solo l'orario (tipo TIME), la
+  data è sempre in day. Le causali sono in italiano e linguaggio
+  naturale. L'unico indicatore di autorizzazione è auth (manca
+  il campo status della variante 1). La durata è sempre in minuti:
+  dividere per 60.0 per ottenere ore.
+
+avvertenze:
+  - "duration è in minuti, non in ore: usare duration / 60.0 per le ore"
+  - "start e end sono di tipo TIME (solo ora): per il datetime completo
+    combinare con day"
+  - "Per analisi consolidate filtrare sempre WHERE auth = true"
+  - "Le causali hanno maiuscole inconsistenti: usare il valore esatto
+    documentato in cause.valori_ammessi"
+  - "Il significato di zm è da chiarire con Firlab"
+  - "I codici in data (JSONB) sono client-specific: verificare il
+    mapping con Firlab"
+
+query_esempio:
+  assenze_per_mese: >
+    SELECT
+      EXTRACT(MONTH FROM day) AS mese,
+      COUNT(*)                AS num_giustificativi,
+      SUM(duration) / 60.0   AS ore_totali
+    FROM justification
+    WHERE type = 'assenza'
+      AND EXTRACT(YEAR FROM day) = 2025
+      AND auth = true
+    GROUP BY mese
+    ORDER BY mese
+
+  ferie_per_dipendente: >
+    SELECT
+      j.employee,
+      e.first_name,
+      e.last_name,
+      COUNT(*)              AS giorni_ferie,
+      SUM(j.duration) / 60.0 AS ore_ferie
+    FROM justification j
+    JOIN employee e ON j.employee = e.id
+    WHERE j.cause = 'FERIE'
+      AND j.day BETWEEN '2025-01-01' AND '2025-12-31'
+      AND j.auth = true
+    GROUP BY j.employee, e.first_name, e.last_name
+    ORDER BY giorni_ferie DESC
+
+  ore_piu_per_divisione: >
+    SELECT
+      div->>'id'             AS division_id,
+      SUM(j.duration) / 60.0 AS ore_piu_totali
+    FROM justification j
+    JOIN employee e ON j.employee = e.id,
+         jsonb_array_elements(e.divisions) AS div
+    WHERE j.cause = 'Ore piu'
+      AND j.day BETWEEN '2025-01-01' AND '2025-03-31'
+      AND j.auth = true
+      AND div->>'end' = ''
+    GROUP BY division_id
+    ORDER BY ore_piu_totali DESC
+
+  riepilogo_causali_anno: >
+    SELECT
+      cause,
+      COUNT(*)              AS occorrenze,
+      SUM(duration) / 60.0  AS ore_totali
+    FROM justification
+    WHERE EXTRACT(YEAR FROM day) = 2025
+      AND auth = true
+    GROUP BY cause
+    ORDER BY ore_totali DESC

@@ -1,0 +1,432 @@
+table: employee
+schema: public
+grain: "Una riga per dipendente (addetto). Ogni riga rappresenta un
+  singolo lavoratore registrato nel sistema."
+
+row_count_approx: ~
+last_updated: ~
+
+descrizione_it: >
+  Anagrafica dei dipendenti. Contiene informazioni anagrafiche,
+  divisioni di appartenenza, competenze, sezioni e configurazioni
+  personalizzate per cliente. È la dimensione centrale attorno a
+  cui ruotano quasi tutte le analisi su turni, assenze e presenze.
+
+sinonimi_it:
+  - dipendente
+  - addetto
+  - lavoratore
+  - persona
+  - operaio
+  - impiegato
+  - risorsa
+  - collaboratore
+
+primary_key: id
+
+relazioni:
+  - tabella: shift
+    join: "employee.id = shift.employee_id"
+    nota: "Tutti i turni lavorati da un dipendente"
+  - tabella: activity
+    join: "employee.id = activity.employee_id"
+    nota: "Attività associate al dipendente"
+  - tabella: justification
+    join: "employee.id = justification.employee_id"
+    nota: "Giustificativi di assenza o straordinario"
+
+
+colonne:
+
+  - nome: id
+    tipo: varchar
+    nullable: false
+    primary_key: true
+    descrizione: "Numero di matricola univoco del dipendente."
+    sinonimi_it:
+      - matricola
+      - codice dipendente
+      - identificativo
+      - numero dipendente
+    esempio: "MAT806"
+
+  - nome: first_name
+    tipo: varchar
+    nullable: true
+    descrizione: "Nome del dipendente."
+    sinonimi_it:
+      - nome
+    nota: >
+      In ambienti di test può contenere valori anonimizzati
+      (es. numero di matricola al posto del nome reale).
+
+  - nome: last_name
+    tipo: varchar
+    nullable: true
+    descrizione: "Cognome del dipendente."
+    sinonimi_it:
+      - cognome
+    nota: >
+      In ambienti di test può contenere valori anonimizzati.
+
+  - nome: birth
+    tipo: date
+    nullable: true
+    formato: "YYYY-MM-DD"
+    descrizione: "Data di nascita del dipendente."
+    sinonimi_it:
+      - data di nascita
+      - nato il
+      - compleanno
+      - età
+    nota_query: >
+      Per calcolare l'età:
+      EXTRACT(YEAR FROM AGE(birth))
+
+  - nome: pic
+    tipo: varchar
+    nullable: true
+    descrizione: "Personal Identification Code. Codice fiscale del dipendente."
+    sinonimi_it:
+      - codice fiscale
+      - CF
+    esempio: "RSSMRA80A01H501Z"
+
+  - nome: sex
+    tipo: varchar
+    nullable: true
+    descrizione: "Sesso del dipendente."
+    sinonimi_it:
+      - sesso
+      - genere
+    valori_ammessi:
+      - valore_db: "m"
+        sinonimi_it: ["maschio", "uomo", "M"]
+      - valore_db: "f"
+        sinonimi_it: ["femmina", "donna", "F"]
+      - valore_db: "o"
+        sinonimi_it: [ "altro", "other", "O" ]
+
+  - nome: acl
+    tipo: varchar
+    nullable: true
+    descrizione: "Ruolo del dipendente nel sistema (Access Control Level).
+      Determina i permessi di accesso all'applicativo StaffRoster."
+    sinonimi_it:
+      - ruolo
+      - permesso
+      - livello di accesso
+      - profilo utente
+    valori_ammessi:
+      - valore_db: "Addetto"
+        sinonimi_it: ["addetto", "operatore", "dipendente base"]
+      - valore_db: "Responsabile"
+        sinonimi_it: ["responsabile", "manager", "capo"]
+      - valore_db: "Responsabile Negozio"
+        sinonimi_it: ["responsabile negozio", "capo negozio", "store manager"]
+      - valore_db: "Responsabile Azienda"
+        sinonimi_it: ["responsabile azienda", "direttore", "responsabile generale"]
+      - valore_db: "Amministrativi"
+        sinonimi_it: ["amministrativo", "back office", "ufficio"]
+      - valore_db: "Ufficio Marketing"
+        sinonimi_it: ["marketing", "ufficio marketing"]
+    nota: >
+      I valori di acl variano per cliente. Quelli documentati sono
+      quelli osservati finora. Verificare con Firlab l'elenco completo
+      per ogni installazione.
+
+  - nome: supervisor
+    tipo: boolean
+    nullable: true
+    descrizione: "Indica se il dipendente ha ruolo di supervisore."
+    sinonimi_it:
+      - supervisore
+      - è supervisore
+      - ruolo supervisore
+      - responsabile
+    valori_ammessi:
+      - valore_db: true
+        sinonimi_it: ["supervisore", "sì", "è supervisore"]
+      - valore_db: false
+        sinonimi_it: ["non supervisore", "no"]
+    nota: >
+      Il campo supervisor replica informazioni presenti in acl: "Responsabile Negozio" → true, "Amministrativo" → true, "Ufficio Marketing" → true, "Addetto" → false.
+
+  - nome: enabled
+    tipo: boolean
+    nullable: true
+    descrizione: "Indica se il dipendente è attivo nel sistema."
+    sinonimi_it:
+      - attivo
+      - abilitato
+      - in forza
+      - ha accesso al sistema
+      - può accedere
+    valori_ammessi:
+      - valore_db: true
+        sinonimi_it: ["attivo", "abilitato", "in servizio", "in forza"]
+      - valore_db: false
+        sinonimi_it: ["disattivo", "disabilitato", "cessato", "non più in forza"]
+
+
+  # ── COLONNE JSONB ────────────────────────────────────────────────
+
+  - nome: properties
+    tipo: jsonb
+    nullable: true
+    struttura: >
+      Oggetto flat con proprietà custom configurate per cliente.
+      Le chiavi variano per cliente.
+    sinonimi_it:
+      - proprietà
+      - attributi custom
+      - configurazioni
+      - dati aggiuntivi
+    chiavi_note:
+      QUADRATURA_CARTELLINO:
+        descrizione: "Flag di quadratura cartellino presenze"
+        tipo_valore: "stringa booleana"
+        esempio: '{"QUADRATURA_CARTELLINO": "true"}'
+      Azienda:
+        descrizione: "Nome dell'azienda di appartenenza del dipendente"
+        tipo_valore: "stringa"
+        esempio: '{"Azienda": "Susi"}'
+      Costo_Orario:
+        descrizione: "Costo orario del dipendente in euro"
+        tipo_valore: "stringa numerica con virgola decimale"
+        esempio: '{"Costo Orario": "16,037"}'
+        nota_query: >
+          Il valore usa la virgola come separatore decimale.
+          Per confronti numerici convertire:
+          REPLACE(properties->>'Costo Orario', ',', '.')::numeric
+    nota: >
+      Le chiavi di properties variano per cliente. I valori sono
+      stringhe anche quando rappresentano numeri o booleani.
+      Non usare properties in query a meno che la chiave specifica
+      non sia documentata qui.
+
+  - nome: divisions
+    tipo: jsonb
+    nullable: true
+    struttura: >
+      Array di oggetti. Divisioni di appartenenza del dipendente
+      nel tempo. end = '' indica appartenenza attiva.
+    sinonimi_it:
+      - divisione
+      - reparto
+      - ufficio
+      - settore
+      - negozio
+    schema_elemento:
+      id: "ID della divisione (riferimento alla tabella division)"
+      start: "Data inizio appartenenza (YYYY-MM-DD)"
+      end: "Data fine. Stringa vuota '' indica attivo."
+      data: "Oggetto dati aggiuntivi (solitamente vuoto {})"
+    esempio:
+      - id: "67"
+        end: "2020-07-20"
+        start: "1995-05-01"
+        data: {}
+      - id: "87"
+        end: "2023-09-18"
+        start: "2020-07-20"
+        data: {}
+      - id: "Test1265"
+        end: ""
+        start: "2023-09-18"
+        data: {}
+
+  - nome: external_divisions
+    tipo: jsonb
+    nullable: true
+    struttura: >
+      Array di oggetti. Divisioni esterne di appartenenza del
+      dipendente. Struttura identica a divisions. Può contenere
+      più record con lo stesso id in periodi diversi.
+    sinonimi_it:
+      - divisione esterna
+      - reparto esterno
+      - struttura esterna
+    schema_elemento:
+      id: "ID della divisione esterna"
+      start: "Data inizio (YYYY-MM-DD)"
+      end: "Data fine. Stringa vuota '' indica attivo."
+      data: "Oggetto dati aggiuntivi (solitamente vuoto {})"
+    esempio:
+      - id: "41"
+        end: "2022-11-01"
+        start: "2022-06-01"
+        data: {}
+      - id: "41"
+        end: "2024-06-01"
+        start: "2023-02-01"
+        data: {}
+
+
+  - nome: positions
+    tipo: jsonb
+    nullable: true
+    struttura: >
+      Array di oggetti. Posizioni o ruoli lavorativi ricoperti dal
+      dipendente nel tempo. end = '' indica posizione attiva.
+    sinonimi_it:
+      - posizione
+      - ruolo lavorativo
+      - qualifica
+      - mansione
+      - inquadramento
+    schema_elemento:
+      id: "Nome della posizione (es. 'Addetto', 'Responsabile')"
+      start: "Data inizio (YYYY-MM-DD)"
+      end: "Data fine. Stringa vuota '' indica attivo."
+      data: "Oggetto dati aggiuntivi (solitamente vuoto {})"
+    query_utili:
+      posizione_attiva: >
+        SELECT e.id, e.first_name, e.last_name,
+               pos->>'id' AS position
+        FROM employee e,
+             jsonb_array_elements(e.positions) AS pos
+        WHERE pos->>'end' = ''
+
+  - nome: skills
+    tipo: jsonb
+    nullable: true
+    struttura: >
+      Array di oggetti. Competenze, abilitazioni o gruppi di
+      appartenenza del dipendente. end = '' indica skill attiva.
+      Un dipendente può avere più skill attive contemporaneamente.
+    sinonimi_it:
+      - competenza
+      - skill
+      - abilità
+      - gruppo
+      - categoria
+      - abilitazione
+      - patente
+    schema_elemento:
+      id: "Nome della skill o gruppo (es. 'Web', 'Cassiere', 'Neve')"
+      start: "Data inizio (YYYY-MM-DD)"
+      end: "Data fine. Stringa vuota '' indica attivo."
+      data: "Oggetto dati aggiuntivi (solitamente vuoto {})"
+    esempio:
+      - id: "Web"
+        end: ""
+        start: "2023-12-01"
+        data: {}
+      - id: "Bici Trekking"
+        end: "2023-05-28"
+        start: "2023-05-24"
+        data: {}
+    nota: >
+      I valori di id in skills sono liberi e variano per cliente
+      (es. possono essere mansioni, attrezzature, reparti, corsi).
+      Un dipendente può avere più skill attive contemporaneamente.
+    query_utili:
+      dipendenti_per_skill: >
+        SELECT e.id, e.first_name, e.last_name,
+               sk->>'id' AS skill
+        FROM employee e,
+             jsonb_array_elements(e.skills) AS sk
+        WHERE sk->>'end' = ''
+          AND sk->>'id' = 'NomeSkill'
+      skill_attive_dipendente: >
+        SELECT sk->>'id' AS skill, sk->>'start' AS dal
+        FROM employee e,
+             jsonb_array_elements(e.skills) AS sk
+        WHERE e.id = 'MAT806'
+          AND sk->>'end' = ''
+
+  - nome: sections
+    tipo: jsonb
+    nullable: true
+    struttura: >
+      Array di oggetti. Sezioni di appartenenza del dipendente.
+      A differenza di divisions, un dipendente può appartenere
+      a più sezioni attive contemporaneamente.
+    sinonimi_it:
+      - sezione
+      - sotto-reparto
+      - area
+      - zona
+    schema_elemento:
+      id: "Codice sezione (es. '1200', '5', '4')"
+      start: "Data inizio (YYYY-MM-DD)"
+      end: "Data fine. Stringa vuota '' indica attivo."
+      data: "Oggetto dati aggiuntivi (solitamente vuoto {})"
+    esempio:
+      - id: "1200"
+        end: ""
+        start: "2023-06-14"
+        data: {}
+      - id: "5"
+        end: ""
+        start: "2022-10-17"
+        data: {}
+    nota: >
+      Più sezioni possono essere attive contemporaneamente per lo
+      stesso dipendente (nell'esempio, 6 sezioni tutte con end='').
+      Questo è il comportamento atteso, diverso da divisions.
+    query_utili:
+      dipendenti_per_sezione: >
+        SELECT e.id, e.first_name, e.last_name
+        FROM employee e,
+             jsonb_array_elements(e.sections) AS sec
+        WHERE sec->>'end' = ''
+          AND sec->>'id' = '1200'
+      sezioni_attive_dipendente: >
+        SELECT sec->>'id' AS sezione
+        FROM employee e,
+             jsonb_array_elements(e.sections) AS sec
+        WHERE e.id = 'MAT806'
+          AND sec->>'end' = ''
+
+note_generali: >
+  La tabella employee è una dimensione con storico nei campi JSONB.
+  Le informazioni temporali (divisioni, posizioni, skills, sezioni)
+  sono conservate come array con date di inizio/fine all'interno
+  dei campi JSONB. Il valore end='' (stringa vuota) indica record
+  attivo in tutti i campi JSONB tranne contracts (se presente),
+  dove il record attivo ha end='7999-01-01'.
+  Differenze rispetto alla variante con contracts:
+    - Nessuna colonna contracts
+    - properties ha struttura flat (non array)
+    - skills ha campo data:{} aggiuntivo
+    - acl ha valori più numerosi e client-specific
+    - sections può avere multipli record attivi simultanei
+
+avvertenze:
+  - "end='' (stringa vuota) indica record JSONB attivo in divisions,
+    positions, skills, sections"
+  - "Più sezioni possono essere attive contemporaneamente (sections)"
+  - "properties usa virgola come separatore decimale per i numeri
+    (es. Costo Orario): convertire con REPLACE prima di calcoli"
+  - "I valori di acl variano per cliente: verificare con Firlab"
+  - "I valori di skills.id sono liberi e variano per cliente"
+  - "first_name e last_name possono contenere valori anonimizzati
+    in ambienti di test"
+
+query_esempio:
+  dipendenti_attivi_per_divisione: >
+    SELECT div->>'id' AS division_id, COUNT(*) AS num_dipendenti
+    FROM employee e,
+         jsonb_array_elements(e.divisions) AS div
+    WHERE e.enabled = true
+      AND div->>'end' = ''
+    GROUP BY division_id
+    ORDER BY num_dipendenti DESC
+
+  dipendenti_con_skill_attiva: >
+    SELECT e.id, e.first_name, e.last_name,
+           sk->>'id' AS skill
+    FROM employee e,
+         jsonb_array_elements(e.skills) AS sk
+    WHERE sk->>'end' = ''
+    ORDER BY e.last_name, e.first_name
+
+  costo_orario_dipendenti: >
+    SELECT e.id, e.first_name, e.last_name,
+           REPLACE(e.properties->>'Costo Orario', ',', '.')::numeric
+             AS costo_orario
+    FROM employee e
+    WHERE e.properties ? 'Costo Orario'
+    ORDER BY costo_orario DESC
