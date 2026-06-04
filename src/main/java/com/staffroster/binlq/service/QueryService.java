@@ -12,16 +12,28 @@ import java.util.Map;
 
 @Service
 public class QueryService {
+
+    public record QueryResult (
+        List<Map<String, Object>> result,
+        String error) {
+        @Override
+        public List<Map<String, Object>> result() {
+            return result;
+        }
+        @Override
+        public String error() {
+            return error;
+        }
+    }
+
     private final JdbcTemplate jdbcTemplate;
 
     private static final Logger log =
             LoggerFactory.getLogger(QueryService.class);
 
-    public QueryService(JdbcTemplate jdbcTemplate) {
-        this.jdbcTemplate = jdbcTemplate;
-    }
+    public QueryService(JdbcTemplate jdbcTemplate) {this.jdbcTemplate = jdbcTemplate;}
 
-    public List<Map<String, Object>> execute(String sql) {
+    public QueryResult execute(String sql) {
         String trimmed = sql.strip().toUpperCase();
         String normalized = sql
                 .replaceAll("\\s+", " ")
@@ -29,8 +41,8 @@ public class QueryService {
                 .toUpperCase();
 
         if (
-                !normalized.startsWith("SELECT")
-                        || normalized.contains("INSERT")
+                // !normalized.startsWith("SELECT") ||
+                        normalized.contains("INSERT")
                         || normalized.contains("UPDATE")
                         || normalized.contains("DELETE")
                         || normalized.contains("DROP")
@@ -44,10 +56,15 @@ public class QueryService {
 
         log.debug("Executing query:\n{}", sql);
 
-        List<Map<String, Object>> results = jdbcTemplate.queryForList(sql);
+        try {
+            List<Map<String, Object>> results = jdbcTemplate.queryForList(sql);
 
-        log.debug("Number of resulting rows: {}", results.size());
+            log.debug("Number of resulting rows: {}", results.size());
 
-        return results;
+            return new QueryResult(results, null);
+        } catch (Exception e) {
+            log.error("Error in SQL execution: {}",e.getMessage());
+            return new QueryResult(null, e.getMessage());
+        }
     }
 }
