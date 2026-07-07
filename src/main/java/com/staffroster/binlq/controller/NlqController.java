@@ -42,7 +42,7 @@ public class NlqController {
 
         // gen SQL with llm -> query the db -> return result
         try {
-            NlqResponse nlqResponse = nlqService.queryAndRepair(request);
+            NlqResponse nlqResponse = nlqService.queryAndRepairNEW(request);
 
 
             return ResponseEntity.ok(nlqResponse);

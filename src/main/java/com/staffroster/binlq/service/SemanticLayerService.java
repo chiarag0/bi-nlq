@@ -19,6 +19,8 @@ import java.nio.file.Path;
 public class SemanticLayerService {
     private String fullContext;
 
+    private String ExplorationRegister;
+
     private static final Logger log =
             LoggerFactory.getLogger(SemanticLayerService.class);
 
@@ -27,6 +29,14 @@ public class SemanticLayerService {
         Files.readAllBytes(file.toPath());
         return new String(Files.readAllBytes(file.toPath()));
     }
+
+    public String getExplorationRegister() throws IOException {
+
+        File file = ResourceUtils.getFile("classpath:ExplorationRegister.txt");
+        Files.readAllBytes(file.toPath());
+        return new String(Files.readAllBytes(file.toPath()));
+    }
+
 
     @PostConstruct
     public void load() throws IOException {

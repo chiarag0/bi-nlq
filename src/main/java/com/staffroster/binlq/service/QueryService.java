@@ -34,14 +34,12 @@ public class QueryService {
     public QueryService(JdbcTemplate jdbcTemplate) {this.jdbcTemplate = jdbcTemplate;}
 
     public QueryResult execute(String sql) {
-        String trimmed = sql.strip().toUpperCase();
         String normalized = sql
                 .replaceAll("\\s+", " ")
                 .trim()
                 .toUpperCase();
 
         if (
-                // !normalized.startsWith("SELECT") ||
                         normalized.contains("INSERT")
                         || normalized.contains("UPDATE")
                         || normalized.contains("DELETE")

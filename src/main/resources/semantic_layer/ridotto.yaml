@@ -1,0 +1,247 @@
+tables:
+
+  activity:
+    grain: "Una riga per attività svolta da un dipendente in un intervallo temporale"
+
+    joins:
+      - "activity.employee = employee.id"
+      - "activity.employee = shift.employee AND activity.day = shift.day"
+
+    columns:
+      employee:
+      day:
+      name:
+      costcenter:
+      start:
+      end: "timestamp fine"
+      resource: "risorsa/postazione"
+      properties: "jsonb con attributi aggiuntivi"
+
+    notes:
+      - "name contiene valori cliente-specific"
+
+  breakdown:
+    grain: "Una riga per componente del consuntivo giornaliero di un dipendente"
+
+    joins:
+      - "breakdown.employee = employee.id"
+      - "breakdown.employee = shift.employee AND breakdown.day = shift.day"
+      - "breakdown.employee = justification.employee AND breakdown.day = justification.day"
+
+    columns:
+      employee: "matricola"
+      day: "giorno"
+      type: "ORD o DEBIT"
+      cause: "causale"
+      start: "ora inizio"
+      end: "ora fine"
+      duration: "durata in minuti"
+      anomalous: "flag anomalia"
+      statistical: "flag statistico"
+      costcenter: "jsonb centri di costo"
+      relday: "giorno di riferimento"
+
+    values:
+      type:
+        ORD: "ore ordinarie"
+        DEBIT: "assenze, anomalie, aggiunte, permessi"
+
+      cause:
+        DEFECT: "ore in meno"
+        ADDITION: "ore aggiuntive"
+
+    notes:
+      - "duration è espressa in minuti"
+
+  clocking:
+    grain: "Una riga per timbratura"
+
+    joins:
+      - "clocking.employee = employee.id"
+      - "clocking.employee = shift.employee AND clocking.day = shift.day"
+
+    columns:
+      employee: "matricola"
+      day: "giorno"
+      ts: "timestamp timbratura"
+      clock: "id dispositivo timbratura"
+      action: "tipo timbratura"
+      manual: "inserita manualmente"
+      enabled: "timbratura valida"
+      ingress: "ingresso [T] /uscita [F]"
+
+    values:
+      action:
+        E: "entrata"
+        U: "uscita"
+        IP: "inizio pausa"
+        FP: "fine pausa"
+
+    notes:
+      - "usare per analizzare timbrature, ritardi e inserimenti manuali"
+      - "per ore lavorate usare preferibilmente shift"
+
+  division:
+    grain: "Una riga per divisione organizzativa"
+
+    primary_key: "costcenter"
+
+    hierarchy:
+      productive_unit:
+        parent: "1"
+      operational_area:
+        parent: "costcenter della unità produttiva"
+
+    tags:
+      PDV: "area vendita"
+      MAGAZZINO: "magazzino"
+      _SUM: "unità produttiva"
+
+    names:
+      UP%: "unità produttiva"
+      Area Vendita%: "area vendita"
+
+    joins:
+      - "shift.division = division.costcenter"
+      - "jsonb_array_elements(employee.divisions)->>'id' = division.costcenter"
+
+    columns:
+      costcenter: "identificativo divisione"
+      name: "nome divisione"
+      parent: "divisione padre"
+      properties: "jsonb proprietà"
+      tags: "jsonb classificazione"
+      sections: "jsonb sezioni associate"
+
+    notes:
+      "se è un un'unità produttiva ha parent = 1"
+
+
+
+  employee:
+    grain: "Una riga per dipendente"
+
+    primary_key: "id"
+
+    joins:
+      - "employee.id = shift.employee"
+      - "employee.id = activity.employee"
+      - "employee.id = justification.employee"
+      - "employee.id = breakdown.employee"
+      - "employee.id = clocking.employee"
+
+    columns:
+      id: "matricola"
+      first_name: "nome"
+      last_name: "cognome"
+      properties: "jsonb proprietà custom configurate per cliente"
+      birth: "data di nascita"
+      pic: "personal identification code"
+      sex: "sesso m/f"
+      acl: "ruolo"
+      supervisor: "flag supervisore"
+      enabled: "dipendente attivo"
+
+    jsonb:
+      properties:
+        description: "proprietà del dipendente"
+        structure:
+          Costo Orario: "costo orario del dipendente"
+          QUADRATURA_CARTELLINO: "true / false"
+          Azienda: "azienda del dipendente"
+
+      divisions:
+        description: "storico appartenenza alle divisioni"
+        structure:
+          id: "costcenter divisione"
+          start: "data inizio"
+          end: "data fine"
+
+      external_divisions: 
+        description: "divisioni esterne"    
+        structure:
+          id: "costcenter divisione"
+          start: "data inizio"
+          end: "data fine"
+
+      positions: 
+        description: "storico posizioni e ruoli"
+        structure:
+          id: "nome posizione"
+          start: "data inizio"
+          end: "data fine"
+
+      skills: 
+        description: "competenze"
+        structure:
+          id: "nome skill"
+          start: "data inizio"
+          end: "data fine"
+
+      sections: 
+        description: "sezioni"
+        structure:
+          id: "nome sezione"
+          start: "data inizio"
+          end: "data fine"
+
+    rules:
+      active_division:
+        condition: "jsonb_array_elements(divisions)->>'end' = ''"
+
+  shift:
+    grain: "Una riga per dipendente per turno"
+
+    joins:
+      - "shift.employee = employee.id"
+      - "shift.employee = justification.employee AND shift.day = justification.day"
+      - "shift.employee = activity.employee AND shift.day = activity.day"
+      - "shift.employee = breakdown.employee AND shift.day = breakdown.day"
+      - "shift.employee = clocking.employee AND shift.day = clocking.day"
+      - "shift.division = division.costcenter"
+
+    columns:
+      employee: "matricola"
+      division: "divisione"
+      costcenter: "costcenter"
+      start: "ora inizio"
+      end: "ora fine"
+      pstart: "ora inizio pianificata"
+      pend: "ora fine pianificata"
+      name: "tipo giorno: WRK (lavorativo) o L (libero)"
+      day: "data"
+      ord: "minuti ordinari"
+      abs: "minuti assenza"
+      ovt: "minuti straordinario"
+      ovtprod: "minuti straordinario produttivi"
+      mpprod: ""
+      ordprod: "minuti ordinari produttivi"
+
+  justification:
+    grain: "Una riga per giustificativo"
+
+    joins:
+      - "justification.employee = employee.id"
+      - "justification.employee = shift.employee AND justification.day = shift.day"
+      - "justification.costcenter @> to_jsonb(division.costcenter)"
+
+    columns:
+      employee: "matricola"
+      day: "giorno"
+      cause: "causale giustificativo"
+      start: "ora inizio"
+      end: "ora fine"
+      duration: "durata in minuti"
+      costcenter: "jsonb centri di costo"
+      type: "categoria giustificativo"
+      created: "timestamp di creazione giustificativo"
+
+
+    values:
+      type:
+        assenza
+        presenza
+
+    notes:
+      - "type contiene solo indicazione di assenza o presenza. usare cause per la motivazione specifica"
+      - "contiene ferie, permessi, malattia, congedo parentale, straordinari, cassa integrazione e altre causali"

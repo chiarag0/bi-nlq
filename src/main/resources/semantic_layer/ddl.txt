@@ -1,0 +1,105 @@
+CREATE TABLE public.activity (
+employee varchar NULL,
+"day" date NULL,
+"name" varchar NULL,
+costcenter varchar NULL,
+"start" timestamp NULL,
+"end" timestamp NULL,
+resource varchar NULL,
+properties jsonb NULL
+);
+
+
+CREATE TABLE public.breakdown (
+employee varchar NULL,
+"day" date NULL,
+cause varchar NULL,
+"type" varchar NULL,
+statistical bool NULL,
+"start" time NULL,
+"end" time NULL,
+anomalous bool NULL,
+costcenter jsonb NULL,
+duration int2 NULL,
+relday date NULL
+);
+
+
+CREATE TABLE public.clocking (
+employee varchar NULL,
+ts timestamp NULL,
+"day" date NULL,
+clock varchar NULL,
+"action" varchar NULL,
+manual bool NULL,
+enabled bool NULL,
+ingress bool NULL
+);
+
+
+CREATE TABLE public.division (
+costcenter varchar NULL,
+"name" varchar NULL,
+parent varchar NULL,
+properties jsonb NULL,
+tags jsonb NULL,
+sections jsonb NULL
+);
+
+
+CREATE TABLE public.employee (
+id varchar NOT NULL,
+first_name varchar NULL,
+last_name varchar NULL,
+properties jsonb NULL,
+birth date NULL,
+pic varchar NULL,
+skills jsonb NULL,
+divisions jsonb NULL,
+external_divisions jsonb NULL,
+positions jsonb NULL,
+sections jsonb NULL,
+acl varchar NULL,
+sex varchar NULL,
+supervisor bool NULL,
+enabled bool NULL,
+CONSTRAINT addetto_pk PRIMARY KEY (id)
+);
+
+
+CREATE TABLE public.justification (
+employee varchar NULL,
+"start" time NULL,
+"end" time NULL,
+costcenter jsonb NULL,
+"type" varchar NULL,
+"day" date NULL,
+duration int2 NULL,
+created timestamp NULL,
+auth bool NULL,
+hourly bool NULL,
+cause varchar NULL,
+zm bool NULL,
+prod bool NULL,
+"data" jsonb NULL
+);
+
+
+CREATE TABLE public.shift (
+employee varchar NULL,
+division varchar NULL,
+costcenter varchar NULL,
+"start" time NULL,
+"end" time NULL,
+pstart time NULL,
+pend time NULL,
+"name" varchar NULL,
+"day" date NULL,
+ord int2 NULL,
+abs int2 NULL,
+ovt int2 NULL,
+ext bool NULL,
+ovtprod int2 NULL,
+mpprod int2 NULL,
+ordprod int2 NULL
+);

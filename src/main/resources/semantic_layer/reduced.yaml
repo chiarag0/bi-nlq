@@ -1,0 +1,232 @@
+tables:
+
+  activity:
+    grain: "1 row per activity"
+
+    joins:
+      - "activity.employee = employee.id"
+      - "activity.employee = shift.employee AND activity.day = shift.day"
+
+    columns:
+      - employee
+      - day
+      - name
+      - costcenter
+      - start
+      - end
+      - resource
+      - properties
+
+    notes:
+      - "name contains customer-specific values"
+
+  breakdown:
+    grain: "1 row per breakdown item"
+
+    joins:
+      - "breakdown.employee = employee.id"
+      - "breakdown.employee = shift.employee AND breakdown.day = shift.day"
+      - "breakdown.employee = justification.employee AND breakdown.day = justification.day"
+
+    columns:
+      - employee
+      - day
+      - type
+      - cause
+      - start
+      - end
+      - duration
+      - anomalous
+      - statistical
+      - costcenter
+      - relday
+
+    values:
+      type:
+        - ORD
+        - DEBIT
+
+      cause:
+        - DEFECT
+        - ADDITION
+
+    notes:
+      - "duration is stored in minutes"
+
+  clocking:
+    grain: "1 row per clocking"
+
+    joins:
+      - "clocking.employee = employee.id"
+      - "clocking.employee = shift.employee AND clocking.day = shift.day"
+
+    columns:
+      - employee
+      - day
+      - ts
+      - clock
+      - action
+      - manual
+      - enabled
+      - ingress
+
+    values:
+      action:
+        E: "entry"
+        U: "exit"
+        IP: "pause start"
+        FP: "pause end"
+
+  division:
+    grain: "1 row per division"
+
+    primary_key: "costcenter"
+
+    hierarchy:
+      productive_unit:
+        parent: "1"
+      operational_area:
+        parent: "division.costcenter"
+
+    tags:
+      PDV:
+      MAGAZZINO:
+      _SUM:
+
+    joins:
+      - "shift.division = division.costcenter"
+      - "jsonb_array_elements(employee.divisions)->>'id' = division.costcenter"
+
+    columns:
+      - costcenter
+      - name
+      - parent
+      - properties
+      - tags
+      - sections
+
+    notes:
+      - "productive units have parent = 1"
+
+  employee:
+    grain: "1 row per employee"
+
+    primary_key: "id"
+
+    joins:
+      - "employee.id = shift.employee"
+      - "employee.id = activity.employee"
+      - "employee.id = justification.employee"
+      - "employee.id = breakdown.employee"
+      - "employee.id = clocking.employee"
+
+    columns:
+      - id
+      - first_name
+      - last_name
+      - properties
+      - birth
+      - pic
+      - sex
+      - acl
+      - supervisor
+      - enabled
+
+    jsonb:
+      properties:
+        structure:
+          - Costo Orario
+          - QUADRATURA_CARTELLINO
+          - Azienda
+
+      divisions:
+        structure:
+          - id
+          - start
+          - end
+
+      external_divisions:
+        structure:
+          - id
+          - start
+          - end
+
+      positions:
+        structure:
+          - id
+          - start
+          - end
+
+      skills:
+        structure:
+          - id
+          - start
+          - end
+
+      sections:
+        structure:
+          - id
+          - start
+          - end
+
+    rules:
+      active_division:
+        condition: "jsonb_array_elements(divisions)->>'end' = ''"
+
+  shift:
+    grain: "1 row per employee per day"
+
+    joins:
+      - "shift.employee = employee.id"
+      - "shift.employee = justification.employee AND shift.day = justification.day"
+      - "shift.employee = activity.employee AND shift.day = activity.day"
+      - "shift.employee = breakdown.employee AND shift.day = breakdown.day"
+      - "shift.employee = clocking.employee AND shift.day = clocking.day"
+      - "shift.division = division.costcenter"
+
+    columns:
+      - employee
+      - division
+      - costcenter
+      - start
+      - end
+      - pstart
+      - pend
+      - name
+      - day
+      - ord
+      - abs
+      - ovt
+      - ovtprod
+      - mpprod
+      - ordprod
+
+    notes:
+      - "all duration metrics are stored in minutes"
+
+  justification:
+    grain: "1 row per justification"
+
+    joins:
+      - "justification.employee = employee.id"
+      - "justification.employee = shift.employee AND justification.day = shift.day"
+      - "justification.costcenter @> to_jsonb(division.costcenter)"
+
+    columns:
+      - employee
+      - day
+      - cause
+      - start
+      - end
+      - duration
+      - costcenter
+      - type
+      - created
+
+    values:
+      type:
+        - assenza
+        - presenza
+
+    notes:
+      - "use cause for the specific justification reason"

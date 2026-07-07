@@ -1,0 +1,15 @@
+Explorable information contained in the database:
+
+[1] activity.name - distinct values
+[2] employee.properties - keys of the JSONB fields (structure, not values)
+[3] employee.skills - distinct values of the 'id' key in the JSONB array
+[4] employee.skills - keys of the JSONB fields (structure, not values)
+[5] employee.positions - distinct values of the 'id' key in the JSONB array
+[6] employee.positions - keys of the JSONB fields (structure, not values)
+[7] employee.divisions - keys of the JSONB fields (structure, not values)
+[8] employee.external_divisions - keys of the JSONB fields (structure, not values)
+[9] breakdown.cause - distinct values
+[10] justification.cause - distinct values
+[11] division.tags - distinct values
+[12] division.properties - keys of the JSONB fields (structure, not values)
+
