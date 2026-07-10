@@ -2,6 +2,8 @@ package com.staffroster.binlq.service;
 
 import com.staffroster.binlq.model.NlqRequest;
 import com.staffroster.binlq.model.NlqResponse;
+import io.modelcontextprotocol.client.McpSyncClient;
+import io.modelcontextprotocol.spec.McpSchema;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
@@ -10,6 +12,7 @@ import org.springframework.stereotype.Service;
 import java.io.IOException;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
@@ -21,16 +24,19 @@ public class NlqService {
     private final SemanticLayerService semanticLayerService;
     private final LlmService llmService;
     private final QueryService queryService;
-    private final QueryDbService queryDbService;
+
+    // client che chiama tool senza che l'llm sia autonomo
+    // i.e. no native function-calling di ToolCallbackProvider + ChatClient
+    private final McpSyncClient mcpSyncClient;
 
     private static final Logger log =
             LoggerFactory.getLogger(NlqService.class);
 
-    public NlqService(SemanticLayerService semanticLayerService, LlmService llmService, QueryService queryService, QueryDbService queryDbService) {
+    public NlqService(SemanticLayerService semanticLayerService, LlmService llmService, QueryService queryService, List<McpSyncClient> mcpSyncClients) {
         this.semanticLayerService = semanticLayerService;
         this.llmService = llmService;
         this.queryService = queryService;
-        this.queryDbService = queryDbService;
+        this.mcpSyncClient = mcpSyncClients.getFirst();
     }
 
     @Value("${llm.max-requests}")
@@ -69,52 +75,6 @@ public class NlqService {
                     "\n %s \n\n" +
                     "If you now have enough information, generate the SQL enclosed between " +
                     "```sql and ```. Otherwise request more entries from the register with \"INFO: ...\".";
-
-/*
-    public NlqResponse queryAndRepair(NlqRequest request) throws IOException {
-        // String context = semanticLayerService.getFullContext();
-        String context = semanticLayerService.getContext("reduced.yaml");
-
-        String explorationRegister = semanticLayerService.getExplorationRegister();
-
-
-        // gen sql with llm -> query the db -> return result
-        String sql = llmService.generateSql(
-                request.getNlQuery(),
-                context
-        );
-        log.info("Generated SQL:\n {}", sql);
-
-        int attempts = 0;
-        QueryService.QueryResult queryResults = queryService.execute(sql);
-
-        while (attempts <= maxAttempts) {
-            // if no Postgres error
-            if (queryResults.error() == null) {
-                log.info("Executed query with success. \n Number of returned rows: {}." +
-                        " \n Attempts: {}", queryResults.result().size(), attempts + 1);
-
-                return new NlqResponse(request.getNlQuery(), sql, queryResults.result(), null);
-            } else {
-                log.info("Error found in executed query: {}", queryResults.error());
-                log.info("Self-correcting query...");
-
-                String selfcorrectionSql = llmService.generateSelfcorrectionSql(
-                        request.getNlQuery(),
-                        context,
-                        sql,
-                        queryResults.error());
-                log.info("Generated new SQL after self-correction:\n {}", selfcorrectionSql);
-                queryResults = queryService.execute(selfcorrectionSql);
-                attempts++;
-                sql = selfcorrectionSql;
-            }
-        }
-        return new NlqResponse(request.getNlQuery(), sql, null,
-                "Could not repair query in " + maxAttempts + " attempts.\nLast error: " + queryResults.error());
-    }
-*/
-
 
 
 
@@ -224,25 +184,34 @@ public class NlqService {
 
 
     private String retrieveInfo(String index){
-        return switch (index) {
-            case "1"  -> queryDbService.getActivityNames().toString();
-            case "2"  -> queryDbService.getEmployeeProperties().toString();
-            case "3"  -> queryDbService.getEmployeeSkillsValues().toString();
-            case "4"  -> queryDbService.getEmployeeSkillsKeys().toString();
-            case "5"  -> queryDbService.getEmployeePositionsValues().toString();
-            case "6"  -> queryDbService.getEmployeePositionsKeys().toString();
-            case "7"  -> queryDbService.getEmployeeDivisionsKeys().toString();
-            case "8"  -> queryDbService.getEmployeeExtDivisionsKeys().toString();
-            case "9"  -> queryDbService.getBreakdownCauses().toString();
-            case "10" -> queryDbService.getJustificationCauses().toString();
-            case "11" -> queryDbService.getDivisionTags().toString();
-            case "12" -> queryDbService.getDivisionPropertiesKeys().toString();
-            default -> { log.warn("LLM requested unknown exploration index.");
-                yield "unknown index";
-            }
+        String tool = switch (index) {
+            case "1"  -> "activity_names";
+            case "2"  -> "employee_properties_keys";
+            case "3"  -> "employee_skills_values";
+            case "4"  -> "employee_skills_keys";
+            case "5"  -> "employee_positions_values";
+            case "6"  -> "employee_positions_keys";
+            case "7"  -> "employee_divisions_keys";
+            case "8"  -> "employee_external_divisions_keys";
+            case "9"  -> "breakdown_causes";
+            case "10" -> "justification_causes";
+            case "11" -> "division_tags";
+            case "12" -> "division_properties_keys";
+            default -> null;
         };
+        if (tool == null)
+            log.warn("LLM requested unknown index.");
 
+        McpSchema.CallToolRequest request = McpSchema.CallToolRequest.builder(tool).arguments(Map.of()).build();
+        McpSchema.CallToolResult result = mcpSyncClient.callTool(request);
+
+        String info = result.content().stream().filter(c->c instanceof McpSchema.TextContent).map(c -> ((McpSchema.TextContent) c).text()).findFirst().orElse("");;
+
+        return info;
     }
+
+
+
 
 
 }
