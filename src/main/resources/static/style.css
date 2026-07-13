@@ -41,6 +41,10 @@ textarea {
     padding: 10px;
 
     resize: vertical;
+
+    border: 1px solid #a19e9d;
+
+    border-radius: 6px;
 }
 
 button {
@@ -53,12 +57,20 @@ button {
     cursor: pointer;
 }
 
-.section {
-    margin-top: 30px;
+#generatedSql {
+    margin-top: 40px;
 }
 
-pre {
-    background: #222;
+#resultsBox {
+    margin-top: 40px;
+}
+
+#loading {
+    margin-top: 30px
+}
+
+#sqlBox {
+    background: #424242;
     color: #00ff99;
 
     padding: 15px;
@@ -67,6 +79,19 @@ pre {
 
     border-radius: 6px;
 }
+
+#cot {
+    background: #f7f7f7;
+    color: #828282;
+
+    padding: 15px;
+
+    overflow-x: auto;
+
+    border-radius: 6px;
+}
+
+
 
 table {
     width: 100%;
@@ -96,6 +121,8 @@ th {
     padding: 15px;
 
     border: 1px solid red;
+
+    border-radius: 6px;
 
     margin-top: 20px;
 }

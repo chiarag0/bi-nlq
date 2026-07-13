@@ -71,7 +71,7 @@ public class LlmService {
     public String generate(String prompt, String nlQuery){
         Map<String, Object> requestBody = Map.of(
                 "model", model,
-                "temperature", 1,
+                "temperature", 0,
                 "prompt_cache_retention", "24h",
                 "messages", List.of(
                         Map.of("role", "user", "content", prompt)

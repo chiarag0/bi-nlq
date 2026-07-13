@@ -5,18 +5,12 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import com.staffroster.binlq.model.NlqRequest;
 import com.staffroster.binlq.model.NlqResponse;
-import com.staffroster.binlq.service.LlmService;
-import com.staffroster.binlq.service.QueryService;
-import com.staffroster.binlq.service.SemanticLayerService;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
-
-import java.util.List;
-import java.util.Map;
 
 @RestController
 @RequestMapping("/api/nlq")
@@ -40,9 +34,17 @@ public class NlqController {
 
         log.info("Received NL query: {}", request.getNlQuery());
 
+        if (request.getNlQuery() == null || request.getNlQuery().isBlank()) {
+            log.warn("Empty NL query received");
+            return ResponseEntity.badRequest().body(
+                    new NlqResponse(request.getNlQuery(), null, null,
+                            "Need to write a question first!", null)
+            );
+        }
+
         // gen SQL with llm -> query the db -> return result
         try {
-            NlqResponse nlqResponse = nlqService.queryAndRepairNEW(request);
+            NlqResponse nlqResponse = nlqService.queryAndRepair(request);
 
 
             return ResponseEntity.ok(nlqResponse);
@@ -51,13 +53,13 @@ public class NlqController {
             log.warn("Security error: {}", e.getMessage());
             return ResponseEntity.badRequest().body(
                     new NlqResponse(request.getNlQuery(), null, null,
-                            "Security error: " + e.getMessage())
+                            "Security error: " + e.getMessage(), null)
             );
         } catch (Exception e) {
             log.error("Error: ", e);
             return ResponseEntity.internalServerError().body(
                     new NlqResponse(request.getNlQuery(), null, null,
-                            "Error: " + e.getMessage())
+                            "Error: " + e.getMessage(), null)
             );
         }
     }

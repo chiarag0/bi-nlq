@@ -50,13 +50,18 @@ public class NlqService {
             "You are a PostgreSQL expert working on a workforce management database.\n\n" +
                     "Your final goal is to generate a correct and safe PostgreSQL SELECT query " +
                     "from a natural language question.\n\n" +
+                    "Before answering, always output one line starting with \"REASONING:\" containing a " +
+                    "brief (1-2 sentence) explanation of your reasoning — why you need more information, " +
+                    "or why you have enough to generate the SQL. This line always comes first.\n\n" +
+                    "Then, on a new line:\n" +
                     "Before generating the SQL, evaluate whether you already have all the information you need:\n" +
                     "- If you DO NOT have enough information (e.g. you do not know which values " +
                     "a column contains), respond ONLY with a line in the format \"INFO: 1[,2,3,..]\", " +
                     "listing the numbers of the exploration register entries you want to consult. " +
                     "You can do this multiple times if needed.\n" +
                     "- If you already have all the information you need, generate the SQL query " +
-                    "directly, enclosed between ```sql and ```. ONLY include the SQL block in your response.\n\n" +
+                    "directly, enclosed between ```sql and ```. Do not include anything else besides " +
+                    "the REASONING line and the SQL block.\n\n" +
                     "If this is not the first turn of this request, the information you have " +
                     "already requested in previous turns can be found at the bottom of this prompt.\n\n" +
                     "Rules that ALWAYS apply to the SQL:\n" +
@@ -73,14 +78,15 @@ public class NlqService {
     private static final String REQUEST_PROMPT =
             "\n\n Turn %d — requested information: %s" +
                     "\n %s \n\n" +
-                    "If you now have enough information, generate the SQL enclosed between " +
-                    "```sql and ```. Otherwise request more entries from the register with \"INFO: ...\".";
+                    "Output a \"REASONING:\" line first, explaining briefly whether you now have enough " +
+                    "information. Then either generate the SQL enclosed between ```sql and ```, or request " +
+                    "more entries from the register with \"INFO: ...\".";
 
 
 
 
 
-    public NlqResponse queryAndRepairNEW(NlqRequest request) throws IOException {
+    public NlqResponse queryAndRepair(NlqRequest request) throws IOException {
         // String context = semanticLayerService.getContext("ridotto.yaml");
         String context = semanticLayerService.getContext("ddl.txt");
         String explorationRegister = semanticLayerService.getExplorationRegister();
@@ -90,11 +96,16 @@ public class NlqService {
         int requests = 0;
 
         String sql = null;
+        String chainOfThought = "";
+        Set<String> prevRequests = new HashSet<String>();
+
         while (requests <= maxRequests) {
             String response = llmService.generate(fullPrompt, request.getNlQuery());
             sql = extractSql(response);
+
+           chainOfThought = chainOfThought + "\n Turn "+ (requests+1) + ":     " + extractCoT(response) + "\n ";
+
             String retrievedInfo = "";
-            Set<String> prevRequests = new HashSet<String>();
 
             // if ha richiesto info non ha generato sql
             if (sql == null) {
@@ -131,9 +142,12 @@ public class NlqService {
             fullPrompt = fullPrompt + "\n\nYou have reached the maximum number of information requests. " +
                     "Generate the SQL query now using the information you have available, " +
                     "enclosed between ```sql and ```.";
-            sql = extractSql(llmService.generate(fullPrompt, request.getNlQuery()));
-
+            String response = llmService.generate(fullPrompt, request.getNlQuery());
+            sql = extractSql(response);
+            chainOfThought = chainOfThought + "Final turn (forced generation):     " + extractCoT(response) + "\n ";
             log.warn("Max number of explorations reached. Forcing SQL generation.");
+
+
         }
 
         // se ha generato l'sql l'abbiamo già estratto
@@ -149,13 +163,15 @@ public class NlqService {
                 log.info("Executed query with success. \n Number of returned rows: {}." +
                         " \n Attempts: {}", queryResults.result().size(), attempts + 1);
 
-                return new NlqResponse(request.getNlQuery(), sql, queryResults.result(), null);
+                return new NlqResponse(request.getNlQuery(), sql, queryResults.result(), null, chainOfThought);
             } else {
                 log.info("Error found in executed query: {}", queryResults.error());
                 log.info("Self-correcting query...");
 
                 String response = llmService.generateSelfcorrectionSql(fullPrompt, sql, queryResults.error());
                 String selfcorrectionSql = extractSql(response);
+                chainOfThought = "Self Correction - Turn: "+ (attempts+1) + ":     " + extractCoT(response) + "\n ";
+
                 log.info("Generated new SQL after self-correction:\n {}", selfcorrectionSql);
                 queryResults = queryService.execute(selfcorrectionSql);
                 attempts++;
@@ -163,7 +179,7 @@ public class NlqService {
             }
         }
         return new NlqResponse(request.getNlQuery(), sql, null,
-                "Could not repair query in " + maxAttempts + " attempts.\nLast error: " + queryResults.error());
+                "Could not repair query in " + maxAttempts + " attempts.\nLast error: " + queryResults.error(), chainOfThought);
 
     }
 
@@ -181,6 +197,18 @@ public class NlqService {
         return sql;
     }
 
+    private String extractCoT(String llmResponse){
+        Pattern pattern = Pattern.compile("REASONING:\\s*(.*?)(?=\\n(?:INFO:|```sql)|$)",
+                Pattern.DOTALL | Pattern.CASE_INSENSITIVE);
+        Matcher matcher = pattern.matcher(llmResponse);
+
+        String cot = "";
+        if(matcher.find()){
+            cot = matcher.group(1).trim();
+            log.debug("Extracted CoT.");
+        } else {log.warn("CoT block not found.");}
+        return cot;
+    }
 
 
     private String retrieveInfo(String index){

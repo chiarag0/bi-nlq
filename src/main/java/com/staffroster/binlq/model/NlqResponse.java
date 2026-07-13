@@ -8,12 +8,15 @@ public class NlqResponse {
     private String sqlQuery;
     private List<Map<String, Object>> results;
     private String error;
+    private String chainOfThought;
 
-    public NlqResponse(String nlQuery, String sqlQuery, List<Map<String, Object>> results, String error) {
+
+    public NlqResponse(String nlQuery, String sqlQuery, List<Map<String, Object>> results, String error, String chainOfThought) {
         this.nlQuery = nlQuery;
         this.sqlQuery = sqlQuery;
         this.results = results;
         this.error = error;
+        this.chainOfThought = chainOfThought;
     }
 
     public String getNlQuery() {
@@ -32,5 +35,8 @@ public class NlqResponse {
         return results;
     }
 
+    public String getChainOfThought() {
+        return chainOfThought;
+    }
 
 }

@@ -10,12 +10,30 @@ async function sendQuery() {
 
     const loading = document.getElementById("loading");
 
+    const chainOfThoughtBox = document.getElementById("chainOfThoughtBox");
+
+    const generatedSql = document.getElementById("generatedSql");
+
+    const resultsBox = document.getElementById("resultsBox");
+
+    if (!query) {
+        errorBox.innerText = "Write a question before running! \n\n ";
+        errorBox.classList.remove("hidden");
+        return;
+    }
+
+
     // reset UI
+    generatedSql.classList.add("hidden");
     sqlBox.innerText = "";
 
+    resultsBox.classList.add("hidden");
     resultsDiv.innerHTML = "";
 
     errorBox.classList.add("hidden");
+
+    chainOfThoughtBox.classList.add("hidden");
+    cot.innerText = "";
 
     loading.classList.remove("hidden");
 
@@ -34,6 +52,7 @@ async function sendQuery() {
             })
         });
 
+        // da json -> a oggetto js
         const data = await response.json();
 
         loading.classList.add("hidden");
@@ -47,6 +66,13 @@ async function sendQuery() {
 
             return;
         }
+
+        generatedSql.classList.remove("hidden");
+
+        resultsBox.classList.remove("hidden");
+
+        chainOfThoughtBox.classList.remove("hidden");
+        cot.innerText = data.chainOfThought;
 
         // sql
         sqlBox.innerText = data.sqlQuery;
@@ -81,13 +107,14 @@ function renderTable(results) {
 
     const table = document.createElement("table");
 
-    // colonne
     const columns = Object.keys(results[0]);
 
     // header
     const thead = document.createElement("thead");
 
     const headerRow = document.createElement("tr");
+
+
 
     columns.forEach(column => {
 
