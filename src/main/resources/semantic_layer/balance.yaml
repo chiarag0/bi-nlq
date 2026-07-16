@@ -2,30 +2,23 @@ table: balance
 schema: public
 grain: "Una riga per combinazione di costcenter,  
   division, shift, giorno, step (fascia oraria), skill e position,  
-  che sembra rappresentare il fabbisogno e la disponibilità di  
-  personale in quell'intervallo. Interpretazione dedotta dai nomi  
-  delle colonne: da verificare con il team applicativo o con query  
-  esplorative prima di un uso in produzione."
-partizionamento: "PARTITION BY RANGE (day)"
+  che rappresenta il fabbisogno e la disponibilità di  
+  personale in quell'intervallo."
 
 descrizione\_it: >
-  Tabella nuova, non presente nelle versioni precedenti del semantic
-  layer. Sembra riguardare la pianificazione/bilanciamento del
+  Riguarda la pianificazione/bilanciamento del
   personale (staff balancing): fabbisogno richiesto (request,
-  request\_min, request\_forecast) confrontato con il personale
-  disponibile (available), per skill, posizione, turno e intervallo
-  orario (step). Il significato esatto dei singoli campi non è
-  documentato in dettaglio.
-
-sinonimi\_it:
-  \- bilanciamento personale
-  \- fabbisogno personale
-  \- pianificazione turni
-  \- domanda e disponibilità di personale
+  request_min, request_forecast) confrontato con il personale
+  disponibile, per skill, posizione, turno e orario (step).
+sinonimi_it:
+  - bilanciamento personale
+  - fabbisogno personale
+  - pianificazione turni
+  - domanda e disponibilità di personale
 
 relazioni:
   - tabella: division
-    join: "balance.costcenter \= division.costcenter"
+    join: "balance.costcenter = division.costcenter"
 
 colonne:
 
@@ -39,8 +32,8 @@ colonne:
     nullable: true
     descrizione: "Divisione associata alla riga."
     sinonimi\_it:
-      \- divisione
-      \- reparto
+      - divisione
+      - reparto
 
   - nome: shift
     tipo: varchar
@@ -79,10 +72,10 @@ colonne:
     tipo: int4
     nullable: true
     descrizione: "Personale richiesto/necessario all'orario indicato in 'step'."
-    sinonimi\_it:
-      \- richiesta
-      \- fabbisogno
-      \- personale richiesto
+    sinonimi_it:
+      - richiesta
+      - fabbisogno
+      - personale richiesto
 
   - nome: request_min
     tipo: int4
@@ -97,7 +90,7 @@ colonne:
     nullable: true
     descrizione: "Probabile stima/previsione del fabbisogno di  
       personale, distinta dalla richiesta effettiva/pianificata."
-    sinonimi\_it:
+    sinonimi_it:
       - richiesta prevista
       - fabbisogno previsto
       - forecast
