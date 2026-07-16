@@ -3,8 +3,6 @@ schema: public
 grain: "Una riga per divisione organizzativa. Ogni riga rappresenta
   un nodo della gerarchia aziendale a tre livelli: azienda radice,
   unità produttiva, area operativa."
-row_count_approx: ~
-last_updated: ~
 
 descrizione_it: >
   Anagrafica delle divisioni organizzative. Contiene Unità Produttive (UP) 
@@ -33,9 +31,9 @@ gerarchia: >
     parent = id costcenter della UP di appartenenza
 
 
-Tre tipi distinti per tag e nome:
+Tre tipi distinti per tag e nome: >
 
-  Area Vendita → tag = 'PDV', name inizia con 'Area Vendita'
+ Area Vendita → tag = 'PDV', name inizia con 'Area Vendita'
       Esempi: Area Vendita Aprilia, Area Vendita Latina
 
   Magazzino → tag = 'MAGAZZINO', name inizia con 'Magazzino'
@@ -72,7 +70,6 @@ colonne:
       - codice divisione
       - centro di costo
       - cdc
-    esempio: "2, 68, 155, 40, 54, 77"
 
   - nome: name
     tipo: varchar
@@ -221,19 +218,19 @@ colonne:
   - nome: sections
     tipo: jsonb
     nullable: true
-    struttura: "Array di stringhe. Identificativi delle sezioni
-      appartenenti a questa divisione. Corrisponde agli id
-      presenti in employee.sections[].id."
+    struttura: "Array di oggetti. Ogni oggetto rappresenta una sezione 
+    appartenente a questa divisione, con nome, flag di abilitazione e  
+    centro di costo associato."
     sinonimi_it:
       - sezioni
       - sotto-aree
       - aree interne
-    schema_elemento: "Stringa con id di sezione (es. '365', '333')"
-    esempio:
-      - '["365", "333", "331", "364", "1561", "335"]'
-      - '["133", "145"]'
-      - '[]'
-
+    schema_elemento:
+      name: "Nome della sezione (es. 'Accoglienza', 'Magazzino')"
+      enabled: "Booleano, indica se la sezione è attiva"
+      costCenter: "Id/centro di costo della sezione (stringa)"
+      esempio: {"name": "Accoglienza", "enabled": true, "costCenter": "121" },
+        { "name": "Allestimento", "enabled": true, "costCenter": "328" }]
 
 avvertenze:
   - "costcenter è la chiave primaria"

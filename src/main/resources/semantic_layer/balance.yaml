@@ -1,0 +1,111 @@
+table: balance
+schema: public
+grain: "Una riga per combinazione di costcenter,  
+  division, shift, giorno, step (fascia oraria), skill e position,  
+  che sembra rappresentare il fabbisogno e la disponibilità di  
+  personale in quell'intervallo. Interpretazione dedotta dai nomi  
+  delle colonne: da verificare con il team applicativo o con query  
+  esplorative prima di un uso in produzione."
+partizionamento: "PARTITION BY RANGE (day)"
+
+descrizione\_it: >
+  Tabella nuova, non presente nelle versioni precedenti del semantic
+  layer. Sembra riguardare la pianificazione/bilanciamento del
+  personale (staff balancing): fabbisogno richiesto (request,
+  request\_min, request\_forecast) confrontato con il personale
+  disponibile (available), per skill, posizione, turno e intervallo
+  orario (step). Il significato esatto dei singoli campi non è
+  documentato in dettaglio.
+
+sinonimi\_it:
+  \- bilanciamento personale
+  \- fabbisogno personale
+  \- pianificazione turni
+  \- domanda e disponibilità di personale
+
+relazioni:
+  - tabella: division
+    join: "balance.costcenter \= division.costcenter"
+
+colonne:
+
+  - nome: costcenter
+    tipo: varchar
+    nullable: true
+    descrizione: "Centro di costo."
+
+  - nome: division
+    tipo: varchar
+    nullable: true
+    descrizione: "Divisione associata alla riga."
+    sinonimi\_it:
+      \- divisione
+      \- reparto
+
+  - nome: shift
+    tipo: varchar
+    nullable: true
+    descrizione: "Riferimento al turno."
+
+  - nome: day
+    tipo: date
+    nullable: true
+    formato: "YYYY-MM-DD"
+    descrizione: "Data di riferimento."
+
+  - nome: step
+    tipo: timestamp
+    nullable: true
+    descrizione: "Orario all'interno della giornata."
+    sinonimi_it:
+      - slot
+
+  - nome: skill
+    tipo: varchar
+    nullable: true
+    descrizione: "Competenza richiesta/associata alla riga.  
+      Probabile riferimento agli id usati in employee.skills[].id."
+
+  - nome: position
+    tipo: varchar
+    nullable: true
+    descrizione: "Posizione/ruolo richiesto."
+    sinonimi_it:
+      - posizione
+      - ruolo
+    esempio: "Addetto"
+
+  - nome: request
+    tipo: int4
+    nullable: true
+    descrizione: "Personale richiesto/necessario all'orario indicato in 'step'."
+    sinonimi\_it:
+      \- richiesta
+      \- fabbisogno
+      \- personale richiesto
+
+  - nome: request_min
+    tipo: int4
+    nullable: true
+    descrizione: "Probabile soglia minima di personale richiesto."
+    sinonimi_it:
+      - richiesta minima
+      - fabbisogno minimo
+
+  - nome: request_forecast
+    tipo: int4
+    nullable: true
+    descrizione: "Probabile stima/previsione del fabbisogno di  
+      personale, distinta dalla richiesta effettiva/pianificata."
+    sinonimi\_it:
+      - richiesta prevista
+      - fabbisogno previsto
+      - forecast
+
+  - nome: available
+    tipo: int4
+    nullable: true
+    descrizione: "Personale disponibile nell'intervallo."
+    sinonimi_it:
+      - personale disponibile
+      - disponibilità

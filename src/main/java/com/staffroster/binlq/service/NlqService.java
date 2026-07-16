@@ -103,7 +103,7 @@ public class NlqService {
             String response = llmService.generate(fullPrompt, request.getNlQuery());
             sql = extractSql(response);
 
-           chainOfThought = chainOfThought + "\n Turn "+ (requests+1) + ":     " + extractCoT(response) + "\n ";
+           chainOfThought = chainOfThought + "Turn "+ (requests+1) + ":     " + extractCoT(response) + "\n ";
 
             String retrievedInfo = "";
 

@@ -49,7 +49,6 @@ colonne:
     descrizione: "Data in cui è stata svolta l'attività."
     sinonimi_it:
       - giorno
-      - data
       - data attività
 
   - nome: name
@@ -73,7 +72,8 @@ colonne:
           - lavaggio
         valori_osservati:
           ["Mop", "Spolvero", "Disinf-camerini", "Lavaggio"]
-      - gruppo: "Attività di cassa"
+      - gruppo: "Attività di cassa"row_count_approx: ~
+last_updated: ~
         sinonimi_it:
           - cassa
           - chiusura cassa
@@ -122,6 +122,12 @@ colonne:
       - cdc
       - cost center
 
+
+  - nome: activitycostcenter
+    tipo: varchar
+    nullable: true
+    descrizione: "Ulteriore centro di costo associato all'attività."
+
   - nome: start
     tipo: timestamp
     nullable: true
@@ -136,7 +142,7 @@ colonne:
       - dalle
       - dalle ore
     nota_query: >
-      Per estrarre solo l'orario: start::time
+     Per estrarre solo l'orario: start::time
       Per filtrare per data: DATE(start) = '2025-03-01'
 
   - nome: end
@@ -151,6 +157,18 @@ colonne:
       - alle
       - alle ore
 
+  - nome: duration
+    tipo: int2
+    nullable: true
+    unita: "minuti"
+    descrizione: "Durata dell'attività in minuti,  
+      calcolata a monte (equivalente concettualmente a  
+      end - start espresso in minuti)."
+    sinonimi\_it:
+      \- durata
+      \- minuti
+      \- quanto dura
+
   - nome: resource
     tipo: varchar
     nullable: true
@@ -160,6 +178,25 @@ colonne:
     sinonimi_it:
       - risorsa
       - strumento
+    valori_osservati:
+      ["Calzature", "Cassa Centrale", "Cassa Nuova Dx",
+      "Cassa Avanti Dx", "Seconda Sala", "Tecnico"]
+
+
+  - nome: resource_type
+    tipo: varchar
+    nullable: true
+    descrizione: "Categoria generale della risorsa. È uguale o più 
+       generale rispetto al valore contenuto in 'resource': ad  
+       esempio 'Seconda Sala' e 'Tecnico' in resource possono  
+       corrispondere entrambi a resource\_type \= 'Zona Tecnica'."
+    sinonimi_it:
+        - tipo risorsa
+        - categoria risorsa
+        - zona
+    valori_osservati:
+        ["Cassa", "Zona Tecnica", "Prima Sala", "VP2", "Calzature"]
+
 
   - nome: properties
     tipo: jsonb
@@ -171,18 +208,27 @@ colonne:
       - attributi
       - dati aggiuntivi
 
+
+  - nome: prod
+    tipo: bool
+    nullable: true
+    descrizione: "Indica se l'attività è produttiva."
+    sinonimi_it:
+        - produttivo
+    valori_ammessi:
+        - valore_db: true
+        - valore_db: false
+
 note_generali: >
   Activity è la tabella di dettaglio operativo — registra cosa ha
   fatto ogni dipendente durante il turno e quando. Complementare
   a shift (che registra i totali giornalieri) e a justification
-  (che registra assenze e anomalie). A differenza di shift e
-  justification, start ed end sono timestamp completi (data + ora).
+  (che registra assenze e anomalie).
   I nomi delle attività sono liberi e variano per cliente: per
   analisi su attività specifiche verificare prima i valori presenti
   con SELECT DISTINCT name FROM activity.
 
 avvertenze:
-  - "start ed end sono TIMESTAMP (data + ora), non TIME come in shift"
   - "Per calcolare la durata: EXTRACT(EPOCH FROM (end - start)) / 60"
   - "I valori di name sono client-specific: verificare con
     SELECT DISTINCT name FROM activity prima di filtrare"

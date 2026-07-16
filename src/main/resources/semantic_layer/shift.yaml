@@ -4,8 +4,6 @@ grain: "Una riga per turno lavorativo per dipendente per giorno.
   Rappresenta il consuntivo giornaliero di un dipendente: ore
   ordinarie, assenze, straordinari. È la fact table principale
   del sistema."
-row_count_approx: ~
-last_updated: ~
 
 descrizione_it: >
   Consuntivo giornaliero dei turni del personale. Contiene per ogni
@@ -16,10 +14,8 @@ descrizione_it: >
 
 sinonimi_it:
   - turno
-  - turni
   - consuntivo
   - presenza giornaliera
-  - cartellino
   - timesheet
   - ore lavorate
   - pianificazione
@@ -46,13 +42,10 @@ colonne:
       - dipendente
       - addetto
       - lavoratore
-    esempio: "1, 10, 08, extraeuroma, extraNettuno"
     nota: >
       Valori come 'extraeuroma' o 'extraNettuno' identificano
       lavoratori esterni o interinali non presenti come record
-      standard in employee. Escluderli dalle analisi sui soli
-      dipendenti interni con:
-      WHERE employee NOT LIKE 'extra%'
+      standard in employee.
 
   - nome: day
     tipo: date
@@ -62,15 +55,8 @@ colonne:
       per periodo."
     sinonimi_it:
       - giorno
-      - data
       - data turno
       - giornata
-    nota_query: >
-      Usare sempre un filtro su day per performance ottimali:
-        WHERE day = '2025-03-01'
-        WHERE day BETWEEN '2025-03-01' AND '2025-03-31'
-        WHERE EXTRACT(MONTH FROM day) = 3
-          AND EXTRACT(YEAR FROM day) = 2025
 
   - nome: name
     tipo: varchar
@@ -96,15 +82,7 @@ colonne:
           - giorno libero
           - riposo
           - giorno di riposo
-          - festivo
           - non lavorativo
-    nota: >
-      Valori da confermare con Firlab. L=Libero e WRK=Working
-      è l'interpretazione più plausibile dai dati osservati.
-      Potrebbero esistere altri valori non ancora osservati.
-    nota_query: >
-      Per analisi solo sui giorni lavorativi:
-      WHERE name = 'WRK'
 
   - nome: division
     tipo: varchar
@@ -120,9 +98,6 @@ colonne:
       - settore
       - negozio
     esempio: "128, 398"
-    nota_query: >
-      Per filtrare per divisione: WHERE division = '128'
-      Per aggregare per divisione: GROUP BY division
 
   - nome: costcenter
     tipo: varchar
@@ -134,67 +109,49 @@ colonne:
       - cdc
       - cost center
     esempio: "128, 1726"
-    nota_query: >
-      Per filtrare per centro di costo: WHERE costcenter = '128'
-
-  # ── ORARI ────────────────────────────────────────────────────────
 
   - nome: start
-    tipo: time
+    tipo: timestamp
     nullable: true
-    formato: "HH:MM:SS"
+    formato: "YYYY-MM-DD HH:MM:SS.000"
     descrizione: "Ora di inizio effettiva del turno."
     sinonimi_it:
       - inizio turno
       - ora inizio
       - entrata
-      - dalle
-      - dalle ore
-    nota: >
-      Orario effettivo consuntivato. Confrontare con pstart
-      per calcolare scostamenti rispetto al pianificato.
 
   - nome: end
-    tipo: time
+    tipo: timestamp
     nullable: true
-    formato: "HH:MM:SS"
+    formato: "YYYY-MM-DD HH:MM:SS.000"
     descrizione: "Ora di fine effettiva del turno."
     sinonimi_it:
       - fine turno
       - ora fine
       - uscita
-      - alle
-      - alle ore
 
-  - nome: pstart
-    tipo: time
+  - nome: bstart
+    tipo: timestamp
     nullable: true
-    formato: "HH:MM:SS"
-    descrizione: "Ora di inizio pianificata del turno (planned start).
-      Rappresenta l'orario previsto prima del consuntivo."
-    sinonimi_it:
-      - inizio pianificato
-      - orario pianificato
-      - previsto dalle
-      - piano inizio
-    nota: >
-      Da confermare con Firlab. Per calcolare scostamento
-      inizio effettivo vs pianificato:
-      EXTRACT(EPOCH FROM (start - pstart)) / 60 AS minuti_ritardo
+    formato: "YYYY-MM-DD HH:MM:SS.000"
+    descrizione: "Timestamp di inizio della pausa (break) nel turno."
 
-  - nome: pend
-    tipo: time
+  - nome: bend
+    tipo: timestamp
     nullable: true
-    formato: "HH:MM:SS"
-    descrizione: "Ora di fine pianificata del turno (planned end).
-      Rappresenta l'orario di uscita previsto prima del consuntivo."
-    sinonimi_it:
-      - fine pianificata
-      - uscita pianificata
-      - previsto alle
-      - piano fine
+    formato: "YYYY-MM-DD HH:MM:SS.000"
+    descrizione: "Timestamp di fine della pausa (break) nel turno."
 
-  # ── MISURE (tutte in minuti) ──────────────────────────────────────
+  - nome: bduration
+    tipo: int2
+    nullable: true
+    unita: "minuti"
+    descrizione: "Durata della pausa in minuti."
+
+  - nome: bpaid
+    tipo: bool
+    nullable: true
+    descrizione: "True se la pausa è pagata."
 
   - nome: ord
     tipo: int2
@@ -209,9 +166,6 @@ colonne:
       - ore pianificate
       - ore base
     esempio: "0 (giorno libero), 480 (8 ore)"
-    nota_query: >
-      Per convertire in ore: ord / 60.0
-      ord = 0 tipicamente per giorni con name = 'L'
 
   - nome: abs
     tipo: int2
@@ -220,9 +174,6 @@ colonne:
     descrizione: "Minuti di assenza nel giorno."
     sinonimi_it:
       - assenza
-      - assenze
-      - minuti assenza
-      - ore assenza
       - mancanze
     nota_query: >
       Per convertire in ore: abs / 60.0
@@ -235,14 +186,10 @@ colonne:
     descrizione: "Minuti di straordinario (overtime) nel giorno."
     sinonimi_it:
       - straordinario
-      - straordinari
       - overtime
       - ore extra
       - ore aggiuntive
       - ore in più
-    nota_query: >
-      Per convertire in ore: ovt / 60.0
-      Per giorni con straordinario: WHERE ovt > 0
 
   - nome: ovtprod
     tipo: int2
@@ -255,123 +202,32 @@ colonne:
       - overtime produttivo
       - ore extra produttive
     nota_query: >
-      Per convertire in ore: ovtprod / 60.0
       Relazione con ovt: ovtprod <= ovt
 
   - nome: ordprod
     tipo: int2
     nullable: true
     unita: "minuti"
-    descrizione: "Minuti ordinari produttivi nel giorno.
-      Calcolato come: ord - abs + ovt."
+    descrizione: "Minuti ordinari produttivi nel giorno."
     sinonimi_it:
       - ore ordinarie produttive
-      - ore produttive
       - ore effettive
-      - ore lavorate nette
-    nota_query: >
-      Per convertire in ore: ordprod / 60.0
-      Formula: ordprod = ord - abs + ovt
-      Rappresenta le ore effettivamente lavorate nel giorno.
 
-  - nome: mpprod
+  - nome: totprod
     tipo: int2
     nullable: true
     unita: "minuti"
-    descrizione: "Significato da chiarire con Firlab. Per analogia
-      con ovtprod e ordprod potrebbe rappresentare minuti pausa
-      produttivi o un'altra componente del consuntivo."
-    nota: "TODO: chiedere a Firlab il significato esatto di mpprod."
-
-  - nome: ord
-    tipo: int2
-    nullable: true
-    unita: "minuti"
-    descrizione: "Minuti ordinari pianificati. Vedi descrizione sopra."
+    descrizione: "Totale dei minuti produttivi nel giorno."
 
   - nome: ext
     tipo: boolean
     nullable: true
-    descrizione: "Indica se il turno è di tipo esterno o
-      straordinario esteso. Significato esatto da confermare
-      con Firlab."
-    sinonimi_it:
-      - esterno
-      - turno esterno
-    nota: "TODO: chiedere a Firlab il significato preciso di ext."
+    descrizione: "Indica se il turno è di tipo esterno."
 
 note_generali: >
   Shift è la fact table principale del sistema. Contiene il
   consuntivo giornaliero per dipendente con tutte le misure
   quantitative in minuti. Per analisi su periodi usare sempre
   SUM() con GROUP BY su day, division o employee. Tutte le misure
-  (ord, abs, ovt, ovtprod, ordprod, mpprod) sono in minuti:
-  dividere per 60.0 per ottenere ore. La relazione tra le misure
-  principali è: ordprod = ord - abs + ovt.
-
-avvertenze:
-  - "Tutte le misure sono in minuti: dividere per 60.0 per le ore"
-  - "ordprod = ord - abs + ovt (ore effettivamente lavorate)"
-  - "I dipendenti esterni (employee LIKE 'extra%') non hanno
-    record corrispondenti in employee"
-  - "name = 'L' indica giorno libero: ord = 0 atteso"
-  - "pstart/pend sono orari pianificati, start/end sono effettivi"
-  - "Il significato di mpprod ed ext è da chiarire con Firlab"
-
-query_esempio:
-  ore_lavorate_per_divisione_mese: >
-    SELECT
-      division,
-      EXTRACT(MONTH FROM day)  AS mese,
-      SUM(ordprod) / 60.0      AS ore_produttive,
-      SUM(ovt) / 60.0          AS ore_straordinario,
-      SUM(abs) / 60.0          AS ore_assenza
-    FROM shift
-    WHERE EXTRACT(YEAR FROM day) = 2025
-      AND name = 'WRK'
-    GROUP BY division, mese
-    ORDER BY division, mese
-
-  riepilogo_dipendente_mese: >
-    SELECT
-      s.employee,
-      e.first_name,
-      e.last_name,
-      SUM(s.ord)     / 60.0 AS ore_pianificate,
-      SUM(s.abs)     / 60.0 AS ore_assenza,
-      SUM(s.ovt)     / 60.0 AS ore_straordinario,
-      SUM(s.ordprod) / 60.0 AS ore_lavorate_nette
-    FROM shift s
-    JOIN employee e ON s.employee = e.id
-    WHERE s.day BETWEEN '2025-03-01' AND '2025-03-31'
-    GROUP BY s.employee, e.first_name, e.last_name
-    ORDER BY ore_lavorate_nette DESC
-
-  confronto_pianificato_effettivo: >
-    SELECT
-      day,
-      employee,
-      pstart AS inizio_pianificato,
-      start  AS inizio_effettivo,
-      pend   AS fine_pianificata,
-      end    AS fine_effettiva,
-      EXTRACT(EPOCH FROM (start - pstart)) / 60
-        AS minuti_ritardo_entrata
-    FROM shift
-    WHERE day BETWEEN '2025-03-01' AND '2025-03-31'
-      AND name = 'WRK'
-      AND start IS NOT NULL
-      AND pstart IS NOT NULL
-
-  saturazione_per_divisione: >
-    SELECT
-      division,
-      ROUND(
-        100.0 * SUM(ordprod) / NULLIF(SUM(ord), 0),
-        1
-      ) AS saturazione_pct
-    FROM shift
-    WHERE day BETWEEN '2025-01-01' AND '2025-03-31'
-      AND name = 'WRK'
-    GROUP BY division
-    ORDER BY saturazione_pct DESC
+  (ord, abs, ovt, ovtprod, ordprod, totprod) sono in minuti:
+  dividere per 60.0 per ottenere ore.

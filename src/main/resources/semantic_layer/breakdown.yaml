@@ -220,9 +220,9 @@ colonne:
       mentre justification contiene la richiesta formale.
 
   - nome: start
-    tipo: time
+    tipo: timestamp
     nullable: true
-    formato: "HH:MM:SS"
+    formato: "YYYY-MM-DD HH:MM:SS.000"
     descrizione: "Ora di inizio della componente oraria."
     sinonimi_it:
       - inizio
@@ -230,9 +230,9 @@ colonne:
       - dalle
 
   - nome: end
-    tipo: time
+    tipo: timestamp
     nullable: true
-    formato: "HH:MM:SS"
+    formato: "YYYY-MM-DD HH:MM:SS.000"
     descrizione: "Ora di fine della componente oraria."
     sinonimi_it:
       - fine
@@ -247,29 +247,6 @@ colonne:
     sinonimi_it:
       - durata
       - minuti
-      - ore
-    esempio: "215, 15, 60, 360"
-
-  - nome: statistical
-    tipo: boolean
-    nullable: true
-    descrizione: "Indica se il record è puramente statistico,
-      ovvero non incide sul calcolo delle ore reali ma viene
-      registrato a fini di rendicontazione. Analogo al
-      type='stat' in justification."
-    sinonimi_it:
-      - statistico
-      - solo statistico
-      - non conteggiato
-    valori_ammessi:
-      - valore_db: true
-        sinonimi_it: ["statistico", "solo statistico",
-                      "non conteggiato nelle ore"]
-      - valore_db: false
-        sinonimi_it: ["reale", "conteggiato", "effettivo"]
-    nota_query: >
-      Per escludere record statistici dalle analisi sulle
-      ore reali: WHERE statistical = false
 
   - nome: anomalous
     tipo: boolean
@@ -288,9 +265,6 @@ colonne:
                       "da verificare"]
       - valore_db: false
         sinonimi_it: ["normale", "regolare", "ok"]
-    nota_query: >
-      Per trovare record anomali da verificare:
-      WHERE anomalous = true
 
   - nome: costcenter
     tipo: jsonb
@@ -304,17 +278,10 @@ colonne:
     esempio: '["154"], ["36", "Test1265"], ["154", "155"]'
     nota: >
       Può contenere codici reali (es. "154", "36") o
-      identificativi di test (es. "Test1265"). Per analisi
-      su dati reali escludere i costcenter con prefisso
-      "Test" se necessario.
+      identificativi di test (es. "Test1265").
     nota_query: >
       Per filtrare per centro di costo:
       WHERE costcenter @> '["154"]'
-      Per escludere costcenter di test:
-      WHERE NOT EXISTS (
-        SELECT 1 FROM jsonb_array_elements_text(costcenter) cc
-        WHERE cc ILIKE 'Test%'
-      )
 
 note_generali: >
   Breakdown è la tabella di scomposizione analitica delle ore
@@ -331,68 +298,4 @@ avvertenze:
   - "duration è in minuti: dividere per 60.0 per le ore"
   - "type='ORD' ha sempre cause='ORD', type='DEBIT' ha
     tutte le altre cause"
-  - "DEFECT e ADDITION sono causali specifiche di breakdown,
-    non presenti in justification"
-  - "statistical=true indica record non conteggiati nelle
-    ore reali: escludere con WHERE statistical = false"
   - "relday di solito = day: usare day per i filtri standard"
-  - "costcenter può contenere valori 'Test*' in ambienti
-    non produttivi"
-
-query_esempio:
-  scomposizione_giornata_dipendente: >
-    SELECT
-      b.day,
-      b.type,
-      b.cause,
-      b.start,
-      b.end,
-      b.duration / 60.0  AS ore,
-      b.anomalous
-    FROM breakdown b
-    WHERE b.employee = '1341'
-      AND b.day = '2025-03-15'
-    ORDER BY b.start
-
-  ore_assenza_per_causa_mese: >
-    SELECT
-      cause,
-      COUNT(DISTINCT employee) AS num_dipendenti,
-      SUM(duration) / 60.0    AS ore_totali
-    FROM breakdown
-    WHERE type = 'DEBIT'
-      AND day BETWEEN '2025-03-01' AND '2025-03-31'
-      AND statistical = false
-    GROUP BY cause
-    ORDER BY ore_totali DESC
-
-  anomalie_per_divisione: >
-    SELECT
-      s.division,
-      COUNT(*) AS num_anomalie,
-      SUM(b.duration) / 60.0 AS ore_anomale
-    FROM breakdown b
-    JOIN shift s ON b.employee = s.employee
-      AND b.day = s.day
-    WHERE b.anomalous = true
-      AND b.day BETWEEN '2025-01-01' AND '2025-03-31'
-    GROUP BY s.division
-    ORDER BY num_anomalie DESC
-
-  confronto_breakdown_shift: >
-    SELECT
-      s.employee,
-      s.day,
-      s.ord / 60.0                          AS shift_ore_ord,
-      SUM(b.duration) FILTER (
-        WHERE b.type = 'ORD') / 60.0        AS breakdown_ore_ord,
-      s.abs / 60.0                          AS shift_ore_ass,
-      SUM(b.duration) FILTER (
-        WHERE b.type = 'DEBIT'
-          AND b.statistical = false) / 60.0 AS breakdown_ore_debit
-    FROM shift s
-    JOIN breakdown b ON s.employee = b.employee
-      AND s.day = b.day
-    WHERE s.day = '2025-03-15'
-    GROUP BY s.employee, s.day, s.ord, s.abs
-    ORDER BY s.employee

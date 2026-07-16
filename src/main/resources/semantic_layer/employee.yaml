@@ -3,9 +3,6 @@ schema: public
 grain: "Una riga per dipendente (addetto). Ogni riga rappresenta un
   singolo lavoratore registrato nel sistema."
 
-row_count_approx: ~
-last_updated: ~
-
 descrizione_it: >
   Anagrafica dei dipendenti. Contiene informazioni anagrafiche,
   divisioni di appartenenza, competenze, sezioni e configurazioni
@@ -90,7 +87,6 @@ colonne:
     sinonimi_it:
       - codice fiscale
       - CF
-    esempio: "RSSMRA80A01H501Z"
 
   - nome: sex
     tipo: varchar
@@ -132,8 +128,7 @@ colonne:
         sinonimi_it: ["marketing", "ufficio marketing"]
     nota: >
       I valori di acl variano per cliente. Quelli documentati sono
-      quelli osservati finora. Verificare con Firlab l'elenco completo
-      per ogni installazione.
+      quelli osservati finora. 
 
   - nome: supervisor
     tipo: boolean
@@ -146,9 +141,7 @@ colonne:
       - responsabile
     valori_ammessi:
       - valore_db: true
-        sinonimi_it: ["supervisore", "sì", "è supervisore"]
       - valore_db: false
-        sinonimi_it: ["non supervisore", "no"]
     nota: >
       Il campo supervisor replica informazioni presenti in acl: "Responsabile Negozio" → true, "Amministrativo" → true, "Ufficio Marketing" → true, "Addetto" → false.
 
@@ -202,8 +195,6 @@ colonne:
     nota: >
       Le chiavi di properties variano per cliente. I valori sono
       stringhe anche quando rappresentano numeri o booleani.
-      Non usare properties in query a meno che la chiave specifica
-      non sia documentata qui.
 
   - nome: divisions
     tipo: jsonb
@@ -223,10 +214,6 @@ colonne:
       end: "Data fine. Stringa vuota '' indica attivo."
       data: "Oggetto dati aggiuntivi (solitamente vuoto {})"
     esempio:
-      - id: "67"
-        end: "2020-07-20"
-        start: "1995-05-01"
-        data: {}
       - id: "87"
         end: "2023-09-18"
         start: "2020-07-20"
@@ -321,20 +308,6 @@ colonne:
       I valori di id in skills sono liberi e variano per cliente
       (es. possono essere mansioni, attrezzature, reparti, corsi).
       Un dipendente può avere più skill attive contemporaneamente.
-    query_utili:
-      dipendenti_per_skill: >
-        SELECT e.id, e.first_name, e.last_name,
-               sk->>'id' AS skill
-        FROM employee e,
-             jsonb_array_elements(e.skills) AS sk
-        WHERE sk->>'end' = ''
-          AND sk->>'id' = 'NomeSkill'
-      skill_attive_dipendente: >
-        SELECT sk->>'id' AS skill, sk->>'start' AS dal
-        FROM employee e,
-             jsonb_array_elements(e.skills) AS sk
-        WHERE e.id = 'MAT806'
-          AND sk->>'end' = ''
 
   - nome: sections
     tipo: jsonb
@@ -354,79 +327,45 @@ colonne:
       end: "Data fine. Stringa vuota '' indica attivo."
       data: "Oggetto dati aggiuntivi (solitamente vuoto {})"
     esempio:
-      - id: "1200"
-        end: ""
-        start: "2023-06-14"
-        data: {}
       - id: "5"
         end: ""
         start: "2022-10-17"
         data: {}
-    nota: >
-      Più sezioni possono essere attive contemporaneamente per lo
-      stesso dipendente (nell'esempio, 6 sezioni tutte con end='').
-      Questo è il comportamento atteso, diverso da divisions.
-    query_utili:
-      dipendenti_per_sezione: >
-        SELECT e.id, e.first_name, e.last_name
-        FROM employee e,
-             jsonb_array_elements(e.sections) AS sec
-        WHERE sec->>'end' = ''
-          AND sec->>'id' = '1200'
-      sezioni_attive_dipendente: >
-        SELECT sec->>'id' AS sezione
-        FROM employee e,
-             jsonb_array_elements(e.sections) AS sec
-        WHERE e.id = 'MAT806'
-          AND sec->>'end' = ''
+
+  - nome: contracts
+    tipo: jsonb
+    nullable: true
+    struttura: >
+        Array di oggetti. Storico dei contratti del
+        dipendente nel tempo.
+    sinonimi_it:
+        - contratto
+        - contratti
+        - tipo contratto
+        - inquadramento contrattuale
+    schema_elemento:
+        id: "Identificativo/codice del contratto (es. 'C_40.00h_5gg')"
+        start: "Data inizio (YYYY-MM-DD)"
+        end: "Data fine (stringa vuota nell'esempio osservato)"
+        data.hourly_cost: "Costo orario associato al contratto"
+        data.working_days: "Giorni lavorativi settimanali previsti"
+        data.minutes_per_week: "Minuti settimanali previsti dal contratto"
+        data.parttime_percentage: "Percentuale di part-time (null se  
+          full-time o non specificato)"
+    esempio:
+        - id: "C_40.00h_5gg"
+          end: ""
+          start: "2020-02-14"
+          data:
+            hourly_cost: 0.0
+            working_days: 5
+            minutes_per_week: 2400
+            parttime_percentage: null
+
 
 note_generali: >
   La tabella employee è una dimensione con storico nei campi JSONB.
-  Le informazioni temporali (divisioni, posizioni, skills, sezioni)
+  Le informazioni temporali (divisioni, posizioni, skills, sezioni, contratti)
   sono conservate come array con date di inizio/fine all'interno
   dei campi JSONB. Il valore end='' (stringa vuota) indica record
-  attivo in tutti i campi JSONB tranne contracts (se presente),
-  dove il record attivo ha end='7999-01-01'.
-  Differenze rispetto alla variante con contracts:
-    - Nessuna colonna contracts
-    - properties ha struttura flat (non array)
-    - skills ha campo data:{} aggiuntivo
-    - acl ha valori più numerosi e client-specific
-    - sections può avere multipli record attivi simultanei
-
-avvertenze:
-  - "end='' (stringa vuota) indica record JSONB attivo in divisions,
-    positions, skills, sections"
-  - "Più sezioni possono essere attive contemporaneamente (sections)"
-  - "properties usa virgola come separatore decimale per i numeri
-    (es. Costo Orario): convertire con REPLACE prima di calcoli"
-  - "I valori di acl variano per cliente: verificare con Firlab"
-  - "I valori di skills.id sono liberi e variano per cliente"
-  - "first_name e last_name possono contenere valori anonimizzati
-    in ambienti di test"
-
-query_esempio:
-  dipendenti_attivi_per_divisione: >
-    SELECT div->>'id' AS division_id, COUNT(*) AS num_dipendenti
-    FROM employee e,
-         jsonb_array_elements(e.divisions) AS div
-    WHERE e.enabled = true
-      AND div->>'end' = ''
-    GROUP BY division_id
-    ORDER BY num_dipendenti DESC
-
-  dipendenti_con_skill_attiva: >
-    SELECT e.id, e.first_name, e.last_name,
-           sk->>'id' AS skill
-    FROM employee e,
-         jsonb_array_elements(e.skills) AS sk
-    WHERE sk->>'end' = ''
-    ORDER BY e.last_name, e.first_name
-
-  costo_orario_dipendenti: >
-    SELECT e.id, e.first_name, e.last_name,
-           REPLACE(e.properties->>'Costo Orario', ',', '.')::numeric
-             AS costo_orario
-    FROM employee e
-    WHERE e.properties ? 'Costo Orario'
-    ORDER BY costo_orario DESC
+  attivo.

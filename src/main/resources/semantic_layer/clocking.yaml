@@ -1,3 +1,4 @@
+
 table: clocking
 schema: public
 grain: "Una riga per timbratura. Ogni riga rappresenta un singolo
@@ -166,9 +167,7 @@ colonne:
     tipo: boolean
     nullable: true
     descrizione: "Flag che indica se la timbratura è di ingresso
-      (true) o di uscita/pausa (false). Probabilmente derivato
-      da action per facilitare query rapide senza parsare
-      il campo testuale."
+      (true) o di uscita/pausa (false)."
     sinonimi_it:
       - ingresso
       - entrata
