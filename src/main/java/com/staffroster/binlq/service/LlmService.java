@@ -28,36 +28,6 @@ public class LlmService {
     @Value("${openai.model}")
     private String model;
 
-    private static final String SYSTEM_PROMPT =
-            "Sei un esperto di SQL PostgreSQL che lavora su un database gestionale per la gestione dei turni del personale .\n\n" +
-                    "Il tuo compito è convertire domande in linguaggio naturale in query SQL PostgreSQL corrette e sicure.\n\n" +
-                    "Regole che devi seguire SEMPRE:\n" +
-                    "- Genera SOLO query SELECT. Mai INSERT, UPDATE, DELETE, DROP o DDL.\n" +
-                    "- Usa SOLO le tabelle e le colonne documentate nello schema fornito.\n" +
-                    "- Restituisci solo il blocco SQL, racchiuso tra ```sql e ```.\n" +
-                    "- Per i campi JSONB usa la sintassi PostgreSQL corretta (->, ->>, @>, jsonb_array_elements).\n" +
-                    "- Se pensi di non avere abbastanza informazioni sul database per rispondere a una domanda, segnalalo tramite SELECT\n" +
-                    "  'Informazioni insufficienti: [indica qui la motivazione].' AS messaggio;\n" +
-                    "Schema del database:\n" +
-                    "%s";
-
-
-    private static final String SELFCORRECTION_PROMPT =
-            "Sei un esperto di SQL PostgreSQL che lavora su un database gestionale per la gestione dei turni del personale .\n\n" +
-                    "Il tuo compito è convertire domande in linguaggio naturale in query SQL PostgreSQL corrette e sicure.\n\n" +
-                    "Regole che devi seguire SEMPRE:\n" +
-                    "- Genera SOLO query SELECT. Mai INSERT, UPDATE, DELETE, DROP o DDL.\n" +
-                    "- Usa SOLO le tabelle e le colonne documentate nello schema fornito.\n" +
-                    "- Restituisci solo il blocco SQL, racchiuso tra ```sql e ```.\n" +
-                    "- Per i campi JSONB usa la sintassi PostgreSQL corretta (->, ->>, @>, jsonb_array_elements).\n" +
-                    "Schema del database:\n" +
-                    "%s" +
-                    "La seguente query SQL che hai generato ha prodotto un errore PostgreSQL.\n\n" +
-                    "Domanda originale: %s\n\n" +
-                    "Query SQL generata con errore:\n%s\n\n" +
-                    "Errore PostgreSQL:\n%s\n\n" +
-                    "Analizza l'errore e genera una query SQL corretta. ";
-
 
     private static final String SELFCORRECTION_SECTION =
             "\n\n---\n" +
