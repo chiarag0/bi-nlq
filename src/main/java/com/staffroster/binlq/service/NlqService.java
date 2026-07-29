@@ -1,8 +1,11 @@
 package com.staffroster.binlq.service;
 
+import com.staffroster.binlq.config.MetricsCollectorAdvisor;
+import com.staffroster.binlq.evaluation.EvalMetrics;
+import com.staffroster.binlq.evaluation.NlqExecutionResult;
 import com.staffroster.binlq.model.NlqRequest;
 import com.staffroster.binlq.model.NlqResponse;
-import io.modelcontextprotocol.spec.McpSchema;
+import org.springframework.ai.chat.client.ChatClientResponse;
 import org.springframework.ai.chat.client.advisor.SimpleLoggerAdvisor;
 import org.springframework.ai.chat.messages.AssistantMessage;
 import org.springframework.ai.chat.messages.Message;
@@ -20,7 +23,6 @@ import java.io.IOException;
 import java.util.*;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
-import java.util.stream.Stream;
 
 @Service
 public class NlqService {
@@ -29,15 +31,17 @@ public class NlqService {
     private final LlmService llmService;
     private final QueryService queryService;
     private final ChatClient chatClient;
+    private final MetricsCollectorAdvisor metricsAdvisor;
 
     private static final Logger log =
             LoggerFactory.getLogger(NlqService.class);
 
-    public NlqService(SemanticLayerService semanticLayerService, LlmService llmService, QueryService queryService, ChatClient chatClient) {
+    public NlqService(SemanticLayerService semanticLayerService, LlmService llmService, QueryService queryService, ChatClient chatClient, MetricsCollectorAdvisor metricsAdvisor) {
         this.semanticLayerService = semanticLayerService;
         this.llmService = llmService;
         this.queryService = queryService;
         this.chatClient = chatClient;
+        this.metricsAdvisor = metricsAdvisor;
     }
 
     //@Value("${llm.max-requests}")
@@ -57,6 +61,8 @@ public class NlqService {
             Before generating the SQL, evaluate whether you already have all the information you need.
             If you DO NOT have enough information, use the available tools whenever you need to know actual column values,
             JSONB keys, or JSONB values.
+            Never invoke the same tool twice. If a tool has already been executed, use its previous output.
+            
             If you already have all the information you need, generate the SQL query directly,
             enclosed between ```sql and ```. Do not include anything else besides the REASONING line and the SQL block.
             
@@ -72,75 +78,101 @@ public class NlqService {
             %s""";
 
 
-    private static final String REQUEST_PROMPT =
-            "\n\n Turn %d — requested information: %s" +
-                    "\n %s \n\n" +
-                    "Output a \"REASONING:\" line first, explaining briefly whether you now have enough " +
-                    "information. Then either generate the SQL enclosed between ```sql and ```, or request " +
-                    "more entries from the register with \"INFO: ...\".";
 
 
-    public NlqResponse queryAndRepair(NlqRequest request) throws IOException {
+    public NlqExecutionResult queryAndRepair(NlqRequest request) throws IOException {
         // String context = semanticLayerService.getContext("ridotto.yaml");
         String context = semanticLayerService.getContext("ddl.txt");
+        EvalMetrics metrics = new EvalMetrics();
 
         log.debug("Sending the following query: " + request.getNlQuery());
         List<Message> messages = new ArrayList<>();
         messages.add(new SystemMessage(String.format(SYSTEM_PROMPT,context)));
         messages.add(new UserMessage(request.getNlQuery()));
 
-        // crea il prompt utilizzando i messaggi registrati e poi chiama il modello
-        // dalla chiamata estrae la chatResponse completa (sql, token, metadata, ecc)
-        ChatResponse chatResponse = chatClient.prompt(new Prompt(messages))
-                .advisors(new SimpleLoggerAdvisor())
-                .call().chatResponse();
+        // reset dello stato dell'advisor a ogni richiesta
+        metricsAdvisor.reset();
 
-        String content = chatResponse.getResult().getOutput().getText();
-        String sql = extractSql(content);
 
-        // fino a che non faccio advisor registro solo il reasoning dopo le tool call
-        String chainOfThought = "Final reasoning: " + extractCoT(content) + "\n ";
+        try {
+            long start = System.nanoTime();
+            // crea il prompt utilizzando i messaggi registrati e poi chiama il modello
+            // dalla chiamata estrae la chatResponse completa (sql, token, metadata, ecc)
+            ChatClientResponse clientResponse = chatClient.prompt(new Prompt(messages))
+                    .advisors(new SimpleLoggerAdvisor())
+                    .advisors(metricsAdvisor)
+                    .call().chatClientResponse();
+            long elapsedTime = (System.nanoTime() - start) / 1_000_000;  // ms
 
-        if (sql == null) {
-            log.warn("Model did not generate SQL. Content:\n{}", content);
-            return new NlqResponse(request.getNlQuery(), null, null,
-                    "Model did not generate SQL (format not followed or insufficient info).", chainOfThought);
-        }
+            // Usage usage = chatResponse.getMetadata().getUsage();
 
-        log.info("Generated SQL:\n {}", sql);
-        int attempts = 0;
-        QueryService.QueryResult queryResults = queryService.execute(sql);
+            // String content = chatResponse.getResult().getOutput().getText();
+            ChatResponse chatResponse = clientResponse.chatResponse();
+            String content = chatResponse.getResult().getOutput().getText();
+            String sql = extractSql(content);
 
-        while (attempts <= maxAttempts) {
-            // if no Postgres error
-            if (queryResults.error() == null) {
-                log.info("Executed query with success. \n Number of returned rows: {}." +
-                        " \n Attempts: {}", queryResults.result().size(), attempts + 1);
-                return new NlqResponse(request.getNlQuery(), sql, queryResults.result(), null, chainOfThought);
-            } else {
-                log.info("Error found in executed query: {}", queryResults.error());
-                log.info("Self-correcting query...");
-                messages.add(new AssistantMessage("```sql\n" + sql + "\n```"));
-                messages.add(new UserMessage("The query above produced the following PostgresSQL error: " +
-                        queryResults.error() + "Analyze it and generate the corresponding correct SQL query, enclosed between ```sql and ```.\""));
+            // fino a che non faccio advisor registro solo il reasoning dopo le tool call
+            // TODO refactoring perché non registra il reasoning dietro alle tool call (advisor o no è uguale)
+            String chainOfThought = extractCoT(content) + "\n ";
 
-                ChatResponse correctionResponse = chatClient.prompt(new Prompt(messages)).call().chatResponse();
-                String correctionContent = correctionResponse.getResult().getOutput().getText();
-
-                String selfcorrectionSql = extractSql(correctionContent);
-
-                chainOfThought = chainOfThought + "Self Correction - Turn: " + (attempts + 1) + ":     " + extractCoT(correctionContent) + "\n ";
-                log.info("Generated new SQL after self-correction:\n {}", selfcorrectionSql);
-                queryResults = queryService.execute(selfcorrectionSql);
-                sql = selfcorrectionSql;
-                attempts++;
+            if (sql == null) {
+                log.warn("Model did not generate SQL. Content:\n{}", content);
+                NlqResponse nlqResponse = new  NlqResponse(request.getNlQuery(), null, null,
+                        "Model did not generate SQL (format not followed or insufficient info).", chainOfThought);
+                metrics = metricsAdvisor.getMetrics();
+                metrics.addLatency(elapsedTime);
+                return new NlqExecutionResult(nlqResponse, metrics);
             }
+
+            log.info("Generated SQL:\n {}", sql);
+            int attempts = 0;
+            QueryService.QueryResult queryResults = queryService.execute(sql);
+
+            while (attempts <= maxAttempts) {
+                // if no Postgres error
+                if (queryResults.error() == null) {
+                    log.info("Executed query with success. \n Number of returned rows: {}." +
+                            " \n Attempts: {}", queryResults.result().size(), attempts + 1);
+                    NlqResponse nlqResponse = new NlqResponse(request.getNlQuery(), sql, queryResults.result(), null, chainOfThought);
+                    metrics = metricsAdvisor.getMetrics();
+                    metrics.addLatency(elapsedTime);
+                    return new NlqExecutionResult(nlqResponse, metrics);
+                } else {
+                    log.info("Error found in executed query: {}", queryResults.error());
+                    log.info("Self-correcting query...");
+                    messages.add(new AssistantMessage("```sql\n" + sql + "\n```"));
+                    messages.add(new UserMessage("The query above produced the following PostgresSQL error: " +
+                            queryResults.error() + "Analyze it and generate the corresponding correct SQL query, enclosed between ```sql and ```.\""));
+
+                    long correctionStart = System.nanoTime();
+                    // ChatResponse correctionResponse = chatClient.prompt(new Prompt(messages)).call().chatResponse();
+                    ChatClientResponse correctionResponse = chatClient.prompt(new Prompt(messages))
+                            .advisors(metricsAdvisor)
+                            .call().chatClientResponse();
+                    long correctionElapsedTime = (System.nanoTime() - correctionStart) / 1_000_000; // ms
+
+                    String correctionContent = correctionResponse.chatResponse().getResult().getOutput().getText();
+                    metrics = metricsAdvisor.getMetrics();
+                    metrics.addLatency(elapsedTime);
+
+                    String selfcorrectionSql = extractSql(correctionContent);
+
+                    chainOfThought = chainOfThought + "Self Correction - Turn: " + (attempts + 1) + ":     " + extractCoT(correctionContent) + "\n ";
+                    log.info("Generated new SQL after self-correction:\n {}", selfcorrectionSql);
+                    queryResults = queryService.execute(selfcorrectionSql);
+                    sql = selfcorrectionSql;
+                    attempts++;
+                }
+            }
+
+            NlqResponse nlqResponse = new NlqResponse(request.getNlQuery(), sql, null,
+                    "Could not repair query in " + maxAttempts + " attempts.\nLast error: " + queryResults.error(), chainOfThought);
+            metrics = metricsAdvisor.getMetrics();
+            metrics.addLatency(elapsedTime);
+            return new NlqExecutionResult(nlqResponse, metrics);
+        } finally {
+            metricsAdvisor.clear();
         }
-
-        return new NlqResponse(request.getNlQuery(), sql, null,
-                "Could not repair query in " + maxAttempts + " attempts.\nLast error: " + queryResults.error(),
-                chainOfThought);
-
     }
 
 
@@ -174,137 +206,20 @@ public class NlqService {
         return cot;
     }
 
+    private void recordMetrics(ChatClientResponse clientResponse, EvalMetrics metrics) {
+        long[] usageArray = (long[]) clientResponse.context().getOrDefault("tokenUsage", new long[]{0, 0, 0});
+        metrics.addUsage(usageArray[0], usageArray[1], usageArray[2]);
+
+        List<String> calledTools = (List<String>) clientResponse.context().getOrDefault("calledTools", List.of());
+        metrics.addCalledTools(calledTools);
+    }
+
+
+    // PROVA TODO SOSTITUISCI
+    private void logMetrics(long elapsedMs) {
+        EvalMetrics metrics = metricsAdvisor.getMetrics();
+        metrics.addLatency(elapsedMs);
+        System.out.println("METRICS CHECK: " + metrics);
+    }
+
 }
-
-/*
-    public NlqResponse queryAndRepair(NlqRequest request) throws IOException {
-        // String context = semanticLayerService.getContext("ridotto.yaml");
-        String context = semanticLayerService.getContext("ddl.txt");
-        String explorationRegister = semanticLayerService.getExplorationRegister();
-
-        String fullPrompt = String.format(SYSTEM_PROMPT, context, explorationRegister, request.getNlQuery());
-
-        int requests = 0;
-
-        String sql = null;
-        String chainOfThought = "";
-        Set<String> prevRequests = new HashSet<String>();
-
-        while (requests <= maxRequests) {
-            String response = llmService.generate(fullPrompt, request.getNlQuery());
-            sql = extractSql(response);
-
-           chainOfThought = chainOfThought + "Turn "+ (requests+1) + ":     " + extractCoT(response) + "\n ";
-
-            String retrievedInfo = "";
-
-            // if ha richiesto info non ha generato sql
-            if (sql == null) {
-
-                Pattern pattern = Pattern.compile("INFO:\\s*([0-9,\\s]+)", Pattern.CASE_INSENSITIVE);
-                Matcher matcher = pattern.matcher(response);
-
-                List<String> requested = List.of();
-                if (matcher.find()) {
-                    requested = Stream.of(matcher.group(1).split(","))
-                            .map(String::trim)
-                            .filter(s -> !s.isEmpty())
-                            .toList();
-                    System.out.println("Requested indexes:" + requested);
-                }
-
-                for (String s : requested) {
-                    if(prevRequests.contains(s)) {
-                        log.warn("LLM requested already provided index");
-                    } else {
-                        prevRequests.add(s);
-                        String info = retrieveInfo(s);
-                        retrievedInfo = retrievedInfo + "\n\n" + info;
-                    }
-                }
-
-                fullPrompt += String.format(REQUEST_PROMPT, requests + 1, requested, retrievedInfo);
-                System.out.println(fullPrompt);
-                requests++;
-            } else break;
-        }
-
-        if (sql == null) {
-            fullPrompt = fullPrompt + "\n\nYou have reached the maximum number of information requests. " +
-                    "Generate the SQL query now using the information you have available, " +
-                    "enclosed between ```sql and ```.";
-            String response = llmService.generate(fullPrompt, request.getNlQuery());
-            sql = extractSql(response);
-            chainOfThought = chainOfThought + "Final turn (forced generation):     " + extractCoT(response) + "\n ";
-            log.warn("Max number of explorations reached. Forcing SQL generation.");
-
-
-        }
-
-        // se ha generato l'sql l'abbiamo già estratto
-        // e passiamo al ciclo di selfcorrection
-        log.info("Generated SQL:\n {}", sql);
-
-        int attempts = 0;
-        QueryService.QueryResult queryResults = queryService.execute(sql);
-
-        while (attempts <= maxAttempts) {
-            // if no Postgres error
-            if (queryResults.error() == null) {
-                log.info("Executed query with success. \n Number of returned rows: {}." +
-                        " \n Attempts: {}", queryResults.result().size(), attempts + 1);
-
-                return new NlqResponse(request.getNlQuery(), sql, queryResults.result(), null, chainOfThought);
-            } else {
-                log.info("Error found in executed query: {}", queryResults.error());
-                log.info("Self-correcting query...");
-
-                String response = llmService.generateSelfcorrectionSql(fullPrompt, sql, queryResults.error());
-                String selfcorrectionSql = extractSql(response);
-                chainOfThought = chainOfThought + "Self Correction - Turn: "+ (attempts+1) + ":     " + extractCoT(response) + "\n ";
-
-                log.info("Generated new SQL after self-correction:\n {}", selfcorrectionSql);
-                queryResults = queryService.execute(selfcorrectionSql);
-                attempts++;
-                sql = selfcorrectionSql;
-            }
-        }
-        return new NlqResponse(request.getNlQuery(), sql, null,
-                "Could not repair query in " + maxAttempts + " attempts.\nLast error: " + queryResults.error(), chainOfThought);
-
-    }
-
-*/
-
-
-/*
-    private String retrieveInfo(String index){
-        String tool = switch (index) {
-            case "1"  -> "activity_names";
-            case "2"  -> "employee_properties_keys";
-            case "3"  -> "employee_skills_values";
-            case "4"  -> "employee_skills_keys";
-            case "5"  -> "employee_positions_values";
-            case "6"  -> "employee_positions_keys";
-            case "7"  -> "employee_divisions_keys";
-            case "8"  -> "employee_external_divisions_keys";
-            case "9"  -> "breakdown_causes";
-            case "10" -> "justification_causes";
-            case "11" -> "division_tags";
-            case "12" -> "division_properties_keys";
-            default -> null;
-        };
-        if (tool == null)
-            log.warn("LLM requested unknown index.");
-
-        McpSchema.CallToolRequest request = McpSchema.CallToolRequest.builder(tool).arguments(Map.of()).build();
-        McpSchema.CallToolResult result = mcpSyncClient.callTool(request);
-
-        String info = result.content().stream().filter(c->c instanceof McpSchema.TextContent).map(c -> ((McpSchema.TextContent) c).text()).findFirst().orElse("");;
-
-        return info;
-    }
-
-
-*/
-

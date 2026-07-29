@@ -1,5 +1,7 @@
 package com.staffroster.binlq.controller;
 
+import com.staffroster.binlq.evaluation.EvaluationService;
+import com.staffroster.binlq.evaluation.NlqExecutionResult;
 import com.staffroster.binlq.service.NlqService;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -17,12 +19,14 @@ import org.springframework.web.bind.annotation.RestController;
 public class NlqController {
 
     private final NlqService nlqService;
+    private final EvaluationService evaluationService;
 
     private static final Logger log =
             LoggerFactory.getLogger(NlqController.class);
 
-    public NlqController(NlqService nlqService) {
+    public NlqController(NlqService nlqService, EvaluationService evaluationService) {
         this.nlqService = nlqService;
+        this.evaluationService = evaluationService;
     }
 
     @Value("${llm.max-attempts}")
@@ -44,10 +48,11 @@ public class NlqController {
 
         // gen SQL with llm -> query the db -> return result
         try {
-            NlqResponse nlqResponse = nlqService.queryAndRepair(request);
+            NlqExecutionResult result = nlqService.queryAndRepair(request);
+            // TODO logga risposta
+            EvaluationService.log(request, result.response(), result.metrics());
 
-
-            return ResponseEntity.ok(nlqResponse);
+            return ResponseEntity.ok(result.response());
 
         } catch (SecurityException e) {
             log.warn("Security error: {}", e.getMessage());

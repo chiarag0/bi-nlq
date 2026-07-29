@@ -12,6 +12,7 @@ import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 
 import java.util.List;
+import java.util.Map;
 
 @Configuration
 public class LlmConfig {
@@ -38,6 +39,12 @@ public class LlmConfig {
         ToolCallback[] callbacks = mcpToolCallbackProvider.getToolCallbacks();
 
         return ChatClient.builder(chatModel)
+                .defaultOptions(
+                        OpenAiChatOptions.builder()
+                                .extraBody(Map.of(
+                                        "caching", "auto"
+                                ))
+                )
                 .defaultTools((Object[]) callbacks)
                 .build();
     }

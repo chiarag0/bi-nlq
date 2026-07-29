@@ -31,7 +31,7 @@ public class Test1 {
         String nlQuery = "conta il numero di dipendenti di sesso maschile, femminile, e altro. vorrei che i sessi fossero i nomi delle colonne";
         // String context = semanticLayerService.getContext("employee.yaml");
         String context = semanticLayerService.getFullContext();
-        String sql = llmService.generateSql(nlQuery, context);
+        String sql = llmService.generate(nlQuery, context);
 
         //when
         QueryService.QueryResult queryResult = queryService.execute(sql);
@@ -51,7 +51,7 @@ public class Test1 {
         //given
         String nlQuery = "conta il numero di dipendenti di sesso maschile, femminile, e altro su una sola riga";
         String context = semanticLayerService.getContext("employee.yaml");
-        String sql = llmService.generateSql(nlQuery, context);
+        String sql = llmService.generate(nlQuery, context);
 
         //when
         QueryService.QueryResult queryResult = queryService.execute(sql);
@@ -70,7 +70,7 @@ public class Test1 {
         //given
         String nlQuery = "conta il numero di responsabili";
         String context = semanticLayerService.getContext("employee.yaml");
-        String sql = llmService.generateSql(nlQuery, context);
+        String sql = llmService.generate(nlQuery, context);
 
         //when
         QueryService.QueryResult queryResult = queryService.execute(sql);
