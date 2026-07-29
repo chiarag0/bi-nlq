@@ -34,6 +34,7 @@ public class EvaluationService {
         entry.put("latencyMs", metrics.getTotalLatencyMs());
         entry.put("toolCallCount", metrics.getToolCallCount());
         entry.put("calledTools", metrics.getCalledTools());
+        entry.put("selfCorrectionAttempts", metrics.getSelfCorrectionAttempts());
 
         try {
             String line = objectMapper.writeValueAsString(entry) + System.lineSeparator();

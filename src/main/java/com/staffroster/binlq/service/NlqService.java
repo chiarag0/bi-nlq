@@ -140,6 +140,9 @@ public class NlqService {
                 } else {
                     log.info("Error found in executed query: {}", queryResults.error());
                     log.info("Self-correcting query...");
+
+                    metricsAdvisor.getMetrics().incrementSelfCorrectionAttempts();
+
                     messages.add(new AssistantMessage("```sql\n" + sql + "\n```"));
                     messages.add(new UserMessage("The query above produced the following PostgresSQL error: " +
                             queryResults.error() + "Analyze it and generate the corresponding correct SQL query, enclosed between ```sql and ```.\""));
@@ -206,20 +209,5 @@ public class NlqService {
         return cot;
     }
 
-    private void recordMetrics(ChatClientResponse clientResponse, EvalMetrics metrics) {
-        long[] usageArray = (long[]) clientResponse.context().getOrDefault("tokenUsage", new long[]{0, 0, 0});
-        metrics.addUsage(usageArray[0], usageArray[1], usageArray[2]);
-
-        List<String> calledTools = (List<String>) clientResponse.context().getOrDefault("calledTools", List.of());
-        metrics.addCalledTools(calledTools);
-    }
-
-
-    // PROVA TODO SOSTITUISCI
-    private void logMetrics(long elapsedMs) {
-        EvalMetrics metrics = metricsAdvisor.getMetrics();
-        metrics.addLatency(elapsedMs);
-        System.out.println("METRICS CHECK: " + metrics);
-    }
 
 }
