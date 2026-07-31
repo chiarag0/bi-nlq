@@ -72,8 +72,7 @@ colonne:
           - lavaggio
         valori_osservati:
           ["Mop", "Spolvero", "Disinf-camerini", "Lavaggio"]
-      - gruppo: "Attività di cassa"row_count_approx: ~
-last_updated: ~
+      - gruppo: "Attività di cassa"
         sinonimi_it:
           - cassa
           - chiusura cassa
@@ -143,7 +142,7 @@ last_updated: ~
       - dalle ore
     nota_query: >
      Per estrarre solo l'orario: start::time
-      Per filtrare per data: DATE(start) = '2025-03-01'
+     Per filtrare per data: DATE(start) = '2025-03-01'
 
   - nome: end
     tipo: timestamp

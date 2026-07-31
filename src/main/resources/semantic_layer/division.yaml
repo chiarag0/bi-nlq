@@ -232,7 +232,7 @@ colonne:
       esempio: {"name": "Accoglienza", "enabled": true, "costCenter": "121" },
         { "name": "Allestimento", "enabled": true, "costCenter": "328" }]
 
-avvertenze:
+note_generali:
   - "costcenter è la chiave primaria"
   - "I valori di properties sono stringhe 'true'/'false':
     usare ->> non -> per i confronti"

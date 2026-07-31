@@ -21,7 +21,6 @@ tables:
       - "name contiene valori cliente-specific"
 
   balance:
-
     grain: "Una riga per combinazione di costcenter,  
       division, shift, giorno, step (fascia oraria), skill e position,  
       che rappresenta il fabbisogno e la disponibilità di  
