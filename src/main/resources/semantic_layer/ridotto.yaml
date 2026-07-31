@@ -20,6 +20,31 @@ tables:
     notes:
       - "name contiene valori cliente-specific"
 
+  balance:
+
+    grain: "Una riga per combinazione di costcenter,  
+      division, shift, giorno, step (fascia oraria), skill e position,  
+      che rappresenta il fabbisogno e la disponibilità di  
+      personale in quell'intervallo."
+
+    joins:
+      - "balance.costcenter = division.costcenter"
+
+    columns:
+      costcenter:
+      division:
+      shift:
+      day:
+      step: "orario all'interno della giornata"
+      skill: "competenza richiesta"
+      position: "posizione/ruolo richiesto"
+      request: "personale richiesto all'orario indicato in 'step'"
+      request_min: "soglia minima di personale richiesto"
+      request_forecast: "previsione del fabbisogno di personale"
+      available: "personale disponibile nell'intervallo 'step'"
+
+
+
   breakdown:
     grain: "Una riga per componente del consuntivo giornaliero di un dipendente"
 

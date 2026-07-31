@@ -80,7 +80,7 @@ colonne:
   - nome: request_min
     tipo: int4
     nullable: true
-    descrizione: "Probabile soglia minima di personale richiesto."
+    descrizione: "Soglia minima di personale richiesto."
     sinonimi_it:
       - richiesta minima
       - fabbisogno minimo
@@ -88,7 +88,7 @@ colonne:
   - nome: request_forecast
     tipo: int4
     nullable: true
-    descrizione: "Probabile stima/previsione del fabbisogno di  
+    descrizione: "Stima/previsione del fabbisogno di  
       personale, distinta dalla richiesta effettiva/pianificata."
     sinonimi_it:
       - richiesta prevista

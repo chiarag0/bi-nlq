@@ -10,6 +10,21 @@ properties jsonb NULL
 );
 
 
+CREATE TABLE public.balance (
+	costcenter varchar NULL,
+	division varchar NULL,
+	shift varchar NULL,
+	"day" date NULL,
+	step timestamp NULL,
+	skill varchar NULL,
+	"position" varchar NULL,
+	request int4 NULL,
+	request_min int4 NULL,
+	request_forecast int4 NULL,
+	available int4 NULL
+);
+
+
 CREATE TABLE public.breakdown (
 employee varchar NULL,
 "day" date NULL,
