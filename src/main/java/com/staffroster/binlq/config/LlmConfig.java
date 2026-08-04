@@ -39,12 +39,7 @@ public class LlmConfig {
         ToolCallback[] callbacks = mcpToolCallbackProvider.getToolCallbacks();
 
         return ChatClient.builder(chatModel)
-                .defaultOptions(
-                        OpenAiChatOptions.builder()
-                                .extraBody(Map.of(
-                                        "caching", "auto"
-                                ))
-                )
+                .defaultOptions(OpenAiChatOptions.builder())
                 .defaultTools((Object[]) callbacks)
                 .build();
     }

@@ -7,6 +7,7 @@ import com.staffroster.binlq.model.NlqRequest;
 import com.staffroster.binlq.model.NlqResponse;
 import org.springframework.ai.chat.client.ChatClientResponse;
 import org.springframework.ai.chat.client.advisor.SimpleLoggerAdvisor;
+import org.springframework.ai.chat.client.advisor.api.Advisor;
 import org.springframework.ai.chat.messages.AssistantMessage;
 import org.springframework.ai.chat.messages.Message;
 import org.slf4j.Logger;
@@ -16,6 +17,7 @@ import org.springframework.ai.chat.messages.SystemMessage;
 import org.springframework.ai.chat.messages.UserMessage;
 import org.springframework.ai.chat.model.ChatResponse;
 import org.springframework.ai.chat.prompt.Prompt;
+import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 
@@ -32,16 +34,19 @@ public class NlqService {
     private final QueryService queryService;
     private final ChatClient chatClient;
     private final MetricsCollectorAdvisor metricsAdvisor;
+    private final Advisor ragAdvisor;
 
     private static final Logger log =
             LoggerFactory.getLogger(NlqService.class);
 
-    public NlqService(SemanticLayerService semanticLayerService, LlmService llmService, QueryService queryService, ChatClient chatClient, MetricsCollectorAdvisor metricsAdvisor) {
+    public NlqService(SemanticLayerService semanticLayerService, LlmService llmService, QueryService queryService,
+                      ChatClient chatClient, MetricsCollectorAdvisor metricsAdvisor, @Qualifier("ragAdvisor") Advisor ragAdvisor) {
         this.semanticLayerService = semanticLayerService;
         this.llmService = llmService;
         this.queryService = queryService;
         this.chatClient = chatClient;
         this.metricsAdvisor = metricsAdvisor;
+        this.ragAdvisor = ragAdvisor;
     }
 
     //@Value("${llm.max-requests}")
@@ -49,6 +54,9 @@ public class NlqService {
 
     @Value("${llm.max-attempts}")
     private int maxAttempts;
+
+    @Value("${rag.enabled:false}")
+    private boolean ragEnabled;
 
 
     private static final String SYSTEM_PROMPT = """
@@ -85,9 +93,11 @@ public class NlqService {
         String context = semanticLayerService.getContext("ddl.txt");
         EvalMetrics metrics = new EvalMetrics();
 
+
         log.debug("Sending the following query: " + request.getNlQuery());
         List<Message> messages = new ArrayList<>();
-        messages.add(new SystemMessage(String.format(SYSTEM_PROMPT,context)));
+        if (ragEnabled) {messages.add(new SystemMessage(SYSTEM_PROMPT));}
+        else messages.add(new SystemMessage(String.format(SYSTEM_PROMPT,context)));
         messages.add(new UserMessage(request.getNlQuery()));
 
         // reset dello stato dell'advisor a ogni richiesta
@@ -96,15 +106,22 @@ public class NlqService {
 
         try {
             long start = System.nanoTime();
-            // crea il prompt utilizzando i messaggi registrati e poi chiama il modello
+            // costruiamo gradualmente la richiesta
+            // crea il prompt utilizzando i messaggi registrati
+            ChatClient.ChatClientRequestSpec requestSpec = chatClient.prompt(new Prompt(messages))
+                    .advisors(new SimpleLoggerAdvisor());
+            // se rag enabled aggiunge il suo advisor
+            if (ragEnabled) {
+                requestSpec = requestSpec.advisors(ragAdvisor);
+            }
+            // aggiunge advisor per le metriche e poi chiama il modello
             // dalla chiamata estrae la chatResponse completa (sql, token, metadata, ecc)
-            ChatClientResponse clientResponse = chatClient.prompt(new Prompt(messages))
-                    .advisors(new SimpleLoggerAdvisor())
+            ChatClientResponse clientResponse = requestSpec
                     .advisors(metricsAdvisor)
                     .call().chatClientResponse();
+
             long elapsedTime = (System.nanoTime() - start) / 1_000_000;  // ms
 
-            // Usage usage = chatResponse.getMetadata().getUsage();
 
             // String content = chatResponse.getResult().getOutput().getText();
             ChatResponse chatResponse = clientResponse.chatResponse();

@@ -17,7 +17,7 @@ import java.util.List;
 
 @Component
 public class VectorStoreInitializer {
-    @Value("${rag.store-path")
+    @Value("${rag.store-path}")
     private String storePath;
 
     @Value("${rag.enabled}")
@@ -46,7 +46,11 @@ public class VectorStoreInitializer {
             simpleVectorStore.load(path.toFile());
             log.info("Loaded vector store.");
         } else {
-            Files.createDirectories(path.getParent());
+            Path parent = path.getParent();
+            if (parent != null) {
+                Files.createDirectories(parent);
+            }
+
             List<Document> documents = documentSplitterService.buildDocuments();
             vectorStore.add(documents);
             simpleVectorStore.save(path.toFile());

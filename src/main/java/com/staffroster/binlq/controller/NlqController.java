@@ -49,7 +49,6 @@ public class NlqController {
         // gen SQL with llm -> query the db -> return result
         try {
             NlqExecutionResult result = nlqService.queryAndRepair(request);
-            // TODO logga risposta
             EvaluationService.log(request, result.response(), result.metrics());
 
             return ResponseEntity.ok(result.response());
