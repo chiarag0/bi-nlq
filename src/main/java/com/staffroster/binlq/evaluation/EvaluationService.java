@@ -28,6 +28,7 @@ public class EvaluationService {
         entry.put("nlQuery", request.getNlQuery());
         entry.put("sqlQuery", response.getSqlQuery());
         entry.put("error", response.getError());
+        entry.put("model", metrics.getModel());
         entry.put("promptTokens", metrics.getPromptTokens());
         entry.put("completionTokens", metrics.getCompletionTokens());
         entry.put("totalTokens", metrics.getTotalTokens());

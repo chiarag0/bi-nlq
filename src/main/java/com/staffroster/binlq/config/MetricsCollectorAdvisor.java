@@ -37,12 +37,14 @@ public class MetricsCollectorAdvisor implements CallAdvisor {
         ChatClientResponse response = chain.nextCall(request);
 
         Usage usage = response.chatResponse().getMetadata().getUsage();
+        String modelName = response.chatResponse().getMetadata().getModel();
         List<String> toolNames = response.chatResponse().getResult()
                 .getOutput().getToolCalls().stream()
                 .map(AssistantMessage.ToolCall::name)
                 .toList();
 
         EvalMetrics metrics = metricsHolder.get();
+        metrics.setModel(modelName);
         metrics.addUsage(usage.getPromptTokens(), usage.getCompletionTokens(), usage.getTotalTokens());
 
         // lista vuota se non ne ha richiesti (quando genera l'sql)

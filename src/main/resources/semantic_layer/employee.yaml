@@ -23,13 +23,13 @@ primary_key: id
 
 relazioni:
   - tabella: shift
-    join: "employee.id = shift.employee_id"
+    join: "employee.id = shift.employee"
     nota: "Tutti i turni lavorati da un dipendente"
   - tabella: activity
-    join: "employee.id = activity.employee_id"
+    join: "employee.id = activity.employee"
     nota: "Attività associate al dipendente"
   - tabella: justification
-    join: "employee.id = justification.employee_id"
+    join: "employee.id = justification.employee"
     nota: "Giustificativi di assenza o straordinario"
 
 

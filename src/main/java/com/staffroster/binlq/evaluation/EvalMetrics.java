@@ -5,6 +5,7 @@ import java.util.List;
 
 public class EvalMetrics {
 
+    private String model;
     private int promptTokens = 0;
     private int completionTokens = 0;
     private int totalTokens = 0;
@@ -25,6 +26,9 @@ public class EvalMetrics {
 
     public void incrementSelfCorrectionAttempts() {this.selfCorrectionAttempts++;}
 
+    public void setModel(String model){this.model = model;}
+
+    public String getModel() {return model;};
     public int getPromptTokens() {return promptTokens;}
     public int getCompletionTokens() {return completionTokens;}
     public int getTotalTokens() {return totalTokens;}
