@@ -121,14 +121,13 @@ public class NlqService {
                     .call().chatClientResponse();
 
             long elapsedTime = (System.nanoTime() - start) / 1_000_000;  // ms
-
+            metricsAdvisor.getMetrics().addLatency(elapsedTime);
 
             // String content = chatResponse.getResult().getOutput().getText();
             ChatResponse chatResponse = clientResponse.chatResponse();
             String content = chatResponse.getResult().getOutput().getText();
             String sql = extractSql(content);
 
-            // fino a che non faccio advisor registro solo il reasoning dopo le tool call
             // TODO refactoring perché non registra il reasoning dietro alle tool call (advisor o no è uguale)
             String chainOfThought = extractCoT(content) + "\n ";
 
@@ -137,7 +136,6 @@ public class NlqService {
                 NlqResponse nlqResponse = new  NlqResponse(request.getNlQuery(), null, null,
                         "Model did not generate SQL (format not followed or insufficient info).", chainOfThought);
                 metrics = metricsAdvisor.getMetrics();
-                metrics.addLatency(elapsedTime);
                 return new NlqExecutionResult(nlqResponse, metrics);
             }
 
@@ -152,7 +150,6 @@ public class NlqService {
                             " \n Attempts: {}", queryResults.result().size(), attempts + 1);
                     NlqResponse nlqResponse = new NlqResponse(request.getNlQuery(), sql, queryResults.result(), null, chainOfThought);
                     metrics = metricsAdvisor.getMetrics();
-                    metrics.addLatency(elapsedTime);
                     return new NlqExecutionResult(nlqResponse, metrics);
                 } else {
                     log.info("Error found in executed query: {}", queryResults.error());
@@ -173,7 +170,7 @@ public class NlqService {
 
                     String correctionContent = correctionResponse.chatResponse().getResult().getOutput().getText();
                     metrics = metricsAdvisor.getMetrics();
-                    metrics.addLatency(elapsedTime);
+                    metricsAdvisor.getMetrics().addLatency(correctionElapsedTime);
 
                     String selfcorrectionSql = extractSql(correctionContent);
 
@@ -188,7 +185,6 @@ public class NlqService {
             NlqResponse nlqResponse = new NlqResponse(request.getNlQuery(), sql, null,
                     "Could not repair query in " + maxAttempts + " attempts.\nLast error: " + queryResults.error(), chainOfThought);
             metrics = metricsAdvisor.getMetrics();
-            metrics.addLatency(elapsedTime);
             return new NlqExecutionResult(nlqResponse, metrics);
         } finally {
             metricsAdvisor.clear();
