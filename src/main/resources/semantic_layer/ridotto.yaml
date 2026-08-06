@@ -9,15 +9,20 @@ tables:
 
     columns:
       employee:
-      day:
-      name:
+      day: "giorno YYYY-MM-DD"
+      name: "nome attività, esempi: cassa, chiusura, pulizia"
       costcenter:
+      activitycostcenter:
       start:
       end: "timestamp fine"
+      duration:
       resource: "risorsa/postazione"
+      resource_type: "categoria generale della risorsa"
       properties: "jsonb con attributi aggiuntivi"
+      prod: "attività produttiva (booleano)"
 
     notes:
+      - "registra cosa ha fatto ogni dipendente e quando"
       - "name contiene valori cliente-specific"
 
   balance:
@@ -33,7 +38,7 @@ tables:
       costcenter:
       division:
       shift:
-      day:
+      day: "giorno YYYY-MM-DD"
       step: "orario all'interno della giornata"
       skill: "competenza richiesta"
       position: "posizione/ruolo richiesto"
@@ -54,7 +59,7 @@ tables:
 
     columns:
       employee: "matricola"
-      day: "giorno"
+      day: "giorno YYYY-MM-DD"
       type: "ORD o DEBIT"
       cause: "causale"
       start: "ora inizio"
@@ -63,7 +68,7 @@ tables:
       anomalous: "flag anomalia"
       statistical: "flag statistico"
       costcenter: "jsonb centri di costo"
-      relday: "giorno di riferimento"
+      relday: "giorno di riferimento YYYY-MM-DD"
 
     values:
       type:
@@ -75,6 +80,7 @@ tables:
         ADDITION: "ore aggiuntive"
 
     notes:
+      - "rappresenta la scomposizione delle ore di una giornata lavorativa nelle sue componenti: ore ordinarie, assenze, aggiunte, anomalie"
       - "duration è espressa in minuti"
 
   clocking:
@@ -86,12 +92,12 @@ tables:
 
     columns:
       employee: "matricola"
-      day: "giorno"
+      day: "giorno YYYY-MM-DD"
       ts: "timestamp timbratura"
       clock: "id dispositivo timbratura"
-      action: "tipo timbratura"
-      manual: "inserita manualmente"
-      enabled: "timbratura valida"
+      action: "tipo timbratura: entrata [E], uscita [U], inizio pausa [IP], fine pausa [FP]"
+      manual: "inserita manualmente (bool)"
+      enabled: "timbratura valida (bool)"
       ingress: "ingresso [T] /uscita [F]"
 
     values:
@@ -128,17 +134,19 @@ tables:
     joins:
       - "shift.division = division.costcenter"
       - "jsonb_array_elements(employee.divisions)->>'id' = division.costcenter"
+      - "justification.costcenter @> to_jsonb(division.costcenter)"
 
     columns:
       costcenter: "identificativo divisione"
       name: "nome divisione"
-      parent: "divisione padre"
+      parent: "divisione parent"
       properties: "jsonb proprietà"
       tags: "jsonb classificazione"
       sections: "jsonb sezioni associate"
 
     notes:
-      "se è un un'unità produttiva ha parent = 1"
+      - "Anagrafica delle divisioni organizzative. Contiene Unità Produttive (UP) e aree operative (Aree Vendita, Magazzini, Aree Extra)"
+      - "Ogni UP raggruppa le aree operative di una stessa città o sede."
 
 
 
@@ -162,9 +170,9 @@ tables:
       birth: "data di nascita"
       pic: "personal identification code"
       sex: "sesso m/f"
-      acl: "ruolo"
+      acl: "ruolo del dipendente nel sistema"
       supervisor: "flag supervisore"
-      enabled: "dipendente attivo"
+      enabled: "flag dipendente attivo"
 
     jsonb:
       properties:
@@ -209,9 +217,25 @@ tables:
           start: "data inizio"
           end: "data fine"
 
+      contracts:
+        description: "contratti"
+        structure:
+          id: "Identificativo/codice del contratto (es. 'C_40.00h_5gg')"
+          start: "data inizio"
+          end: "data fine"
+          data.hourly_cost: "Costo orario associato al contratto"
+          data.working_days: "Giorni lavorativi settimanali previsti"
+          data.minutes_per_week: "Minuti settimanali previsti dal contratto"
+          data.parttime_percentage: "Percentuale di part-time (null se  
+            full-time o non specificato)"
+
     rules:
       active_division:
         condition: "jsonb_array_elements(divisions)->>'end' = ''"
+
+    notes:
+      - "esempi di acl: Addetto, Responsabile, Responsabile Negozio, Responsabile Azienda, Ufficio Marketing, Amministrativi"
+
 
   shift:
     grain: "Una riga per dipendente per turno"
@@ -230,16 +254,21 @@ tables:
       costcenter: "costcenter"
       start: "ora inizio"
       end: "ora fine"
-      pstart: "ora inizio pianificata"
-      pend: "ora fine pianificata"
+      bstart: "Timestamp di inizio della pausa (break) nel turno"
+      bend: "timestamp di fine della pausa (break) nel turno"
+      bduration: "durata della pausa in minuti"
+      bpaid: "pausa pagata (bool)"
       name: "tipo giorno: WRK (lavorativo) o L (libero)"
-      day: "data"
+      day: "data YYYY-MM-DD"
       ord: "minuti ordinari"
       abs: "minuti assenza"
       ovt: "minuti straordinario"
+      ext: "indica se il turno è di tipo esterno (bool "
       ovtprod: "minuti straordinario produttivi"
-      mpprod: ""
-      ordprod: "minuti ordinari produttivi"
+      totprod: "totale dei minuti produttivi nel giorno"
+
+    note:
+      - "shift contiene il consuntivo giornaliero per dipendente con tutte le misure quantitative in minuti"
 
   justification:
     grain: "Una riga per giustificativo"
@@ -251,7 +280,7 @@ tables:
 
     columns:
       employee: "matricola"
-      day: "giorno"
+      day: "giorno YYYY-MM-DD"
       cause: "causale giustificativo"
       start: "ora inizio"
       end: "ora fine"
@@ -259,13 +288,36 @@ tables:
       costcenter: "jsonb centri di costo"
       type: "categoria giustificativo"
       created: "timestamp di creazione giustificativo"
+      hourly: "giustificativo orario (true) o giornaliero (false)"
+      prod: "flag: true per giustificativi di tipo presenza con ore
+      aggiuntive produttive."
+      zm: "zero minute. se true, il giustificativo non  
+      influisce sul conteggio delle ore del dipendente"
+      status: "status autorizzazione"
+      last_manager: "id dell'ultimo responsabile che ha gestito il giustificativo"
+      minutes: "Oggetto con una singola coppia chiave-valore: il
+        secondo valore corrisponde alla durata in minuti (uguale al
+        campo duration)."
 
 
-    values:
+    values (examples):
       type:
-        assenza
-        presenza
+        ABSENCE
+        OVERTIME
+
+      cause:
+        Ore piu
+        Ore meno
+        Cassa Integrazione
+        FERIE
+        MAT
+
+      status:
+        AUTHORIZED
+        PENDING
+        REJECTED
 
     notes:
+      - "Justification è la tabella principale per l'analisi di presenze e assenze."
       - "type contiene solo indicazione di assenza o presenza. usare cause per la motivazione specifica"
       - "contiene ferie, permessi, malattia, congedo parentale, straordinari, cassa integrazione e altre causali"

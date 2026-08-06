@@ -136,8 +136,6 @@ colonne:
       - appartiene a
 
 
-  # ── COLONNE JSONB ────────────────────────────────────────────────
-
   - nome: properties
     tipo: jsonb
     nullable: true

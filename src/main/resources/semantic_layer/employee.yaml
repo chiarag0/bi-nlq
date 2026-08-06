@@ -31,6 +31,13 @@ relazioni:
   - tabella: justification
     join: "employee.id = justification.employee"
     nota: "Giustificativi di assenza o straordinario"
+  - tabella: breakdown
+    join: "employee.id = breakdown.employee"
+    nota: "Dipendente a cui appartiene il breakdown"
+  - tabella: clocking
+    join: "employee.id = employee.employee"
+    nota: "Dipendente che ha effettuato la timbratura"
+
 
 
 colonne:
@@ -54,7 +61,7 @@ colonne:
     sinonimi_it:
       - nome
     nota: >
-      In ambienti di test può contenere valori anonimizzati
+      Può contenere valori anonimizzati
       (es. numero di matricola al posto del nome reale).
 
   - nome: last_name
@@ -64,7 +71,7 @@ colonne:
     sinonimi_it:
       - cognome
     nota: >
-      In ambienti di test può contenere valori anonimizzati.
+      Può contenere valori anonimizzati.
 
   - nome: birth
     tipo: date
@@ -161,8 +168,6 @@ colonne:
       - valore_db: false
         sinonimi_it: ["disattivo", "disabilitato", "cessato", "non più in forza"]
 
-
-  # ── COLONNE JSONB ────────────────────────────────────────────────
 
   - nome: properties
     tipo: jsonb
@@ -346,7 +351,7 @@ colonne:
     schema_elemento:
         id: "Identificativo/codice del contratto (es. 'C_40.00h_5gg')"
         start: "Data inizio (YYYY-MM-DD)"
-        end: "Data fine (stringa vuota nell'esempio osservato)"
+        end: "Data fine (stringa vuota se indeterminato)"
         data.hourly_cost: "Costo orario associato al contratto"
         data.working_days: "Giorni lavorativi settimanali previsti"
         data.minutes_per_week: "Minuti settimanali previsti dal contratto"

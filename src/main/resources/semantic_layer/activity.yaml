@@ -104,12 +104,10 @@ colonne:
           - informatica
           - amministrazione
         valori_osservati:
-          ["Web", "Roll_nuovo"]
+          ["Web"]
     nota: >
       I valori osservati sono un sottoinsieme degli esempi disponibili.
-      L'elenco completo varia per cliente. Per ottenere tutti i valori
-      presenti nel DB:
-      SELECT DISTINCT name FROM activity ORDER BY name
+      L'elenco completo varia per cliente.
 
   - nome: costcenter
     tipo: varchar

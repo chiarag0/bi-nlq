@@ -18,6 +18,13 @@ relazioni:
   - tabella: employee
     join: "justification.employee = employee.id"
     nota: "Dipendente a cui appartiene il giustificativo"
+  - tabella: shift
+    join: "justification.employee = shift.employee AND justification.day = shift.day"
+    nota: "Giustificativi del dipendente nello stesso giorno"
+  - tabella: division
+    join: "justification.costcenter @> to_jsonb(division.costcenter)"
+    nota: "I giustificativi possono essere associati a un
+      centro di costo corrispondente a una divisione"
 
 colonne:
 
@@ -101,6 +108,7 @@ colonne:
     valori_ammessi:
       - gruppo: "Ore aggiuntive"
         type_associato: "OVERTIME"
+        colonna_db: justification.cause
         sinonimi_it:
           - ore più
           - ore extra
@@ -113,6 +121,7 @@ colonne:
           WHERE cause = 'Ore piu'
       - gruppo: "Ore mancanti"
         type_associato: "ABSENCE"
+        colonna_db: justification.cause
         sinonimi_it:
           - ore meno
           - ore mancanti
@@ -121,6 +130,7 @@ colonne:
         valori_db: ["Ore meno"]
       - gruppo: "Cassa Integrazione"
         type_associato: "ABSENCE"
+        colonna_db: justification.cause
         sinonimi_it:
           - cassa integrazione
           - CIG
@@ -132,6 +142,7 @@ colonne:
           WHERE cause = 'Cassa Integrazione Guadagni Straordinaria'
       - gruppo: "Ferie"
         type_associato: "ABSENCE"
+        colonna_db: justification.cause
         sinonimi_it:
           - ferie
           - vacanze
@@ -140,6 +151,7 @@ colonne:
         nota: "Valore in maiuscolo: WHERE cause = 'FERIE'"
       - gruppo: "Congedo parentale"
         type_associato: "ABSENCE"
+        colonna_db: justification.cause
         sinonimi_it:
           - congedo parentale
           - maternità
@@ -149,6 +161,7 @@ colonne:
         valori_db: ["Congedo parentale", "Congedo parentale giorni"]
       - gruppo: "Maternità"
         type_associato: "assenza"
+        colonna_db: justification.cause
         sinonimi_it:
           - maternità
           - congedo maternità
@@ -156,6 +169,7 @@ colonne:
         valori_db: ["MAT", "Allattamento"]
       - gruppo: "Malattia"
         type_associato: "ABSENCE"
+        colonna_db: justification.cause
         sinonimi_it:
           - malattia
           - assenza per malattia
@@ -164,6 +178,7 @@ colonne:
         valori_db: ["MALATTIA"]
       - gruppo: "Permesso 104"
         type_associato: "ABSENCE"
+        colonna_db: justification.cause
         sinonimi_it:
           - permesso 104
           - legge 104
@@ -245,8 +260,6 @@ colonne:
         - gestito da
         - approvato da
       esempio: "admin, 79"
-
-  # ── COLONNE JSONB ────────────────────────────────────────────────
 
   - nome: costcenter
     tipo: jsonb

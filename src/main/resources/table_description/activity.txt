@@ -1,0 +1,24 @@
+ table activity:
+    grain: "Una riga per attività svolta da un dipendente in un intervallo temporale"
+
+    joins:
+      - "activity.employee = employee.id"
+      - "activity.employee = shift.employee AND activity.day = shift.day"
+
+    columns:
+      employee:
+      day:
+      name: "nome attività, esempi: cassa, chiusura, pulizia"
+      costcenter:
+      activitycostcenter:
+      start:
+      end: "timestamp fine"
+      duration:
+      resource: "risorsa/postazione"
+      resource_type: "categoria generale della risorsa"
+      properties: "jsonb con attributi aggiuntivi"
+      prod: "attività produttiva (booleano)"
+
+    notes:
+      - "registra cosa ha fatto ogni dipendente e quando"
+      - "name contiene valori cliente-specific"

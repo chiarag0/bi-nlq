@@ -31,16 +31,18 @@ public class LlmConfig {
                 .build();
     }
 
+    // separated bean instead of ChatClient.builder(chatModel).defaultTools((Object[]) callbacks) in  so MCP can be disabled
+    @Bean
+    public ToolCallback[] customMcpToolCallbacks(ToolCallbackProvider mcpToolCallbackProvider) {
+        return mcpToolCallbackProvider.getToolCallbacks();
+    }
+
 
     @Bean
-    public ChatClient chatClient(OpenAiChatModel chatModel,
-                                 ToolCallbackProvider mcpToolCallbackProvider) {
-
-        ToolCallback[] callbacks = mcpToolCallbackProvider.getToolCallbacks();
+    public ChatClient chatClient(OpenAiChatModel chatModel) {
 
         return ChatClient.builder(chatModel)
                 .defaultOptions(OpenAiChatOptions.builder())
-                .defaultTools((Object[]) callbacks)
                 .build();
     }
 }

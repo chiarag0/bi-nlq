@@ -1,0 +1,36 @@
+table division:
+    grain: "Una riga per divisione organizzativa"
+
+    primary_key: "costcenter"
+
+    hierarchy:
+      productive_unit:
+        parent: "1"
+      operational_area:
+        parent: "costcenter della unità produttiva"
+
+    tags:
+      PDV: "area vendita"
+      MAGAZZINO: "magazzino"
+      _SUM: "unità produttiva"
+
+    names:
+      UP%: "unità produttiva"
+      Area Vendita%: "area vendita"
+
+    joins:
+      - "shift.division = division.costcenter"
+      - "jsonb_array_elements(employee.divisions)->>'id' = division.costcenter"
+      - "justification.costcenter @> to_jsonb(division.costcenter)"
+
+    columns:
+      costcenter: "identificativo divisione"
+      name: "nome divisione"
+      parent: "divisione parent"
+      properties: "jsonb proprietà"
+      tags: "jsonb classificazione"
+      sections: "jsonb sezioni associate"
+
+    notes:
+      - "Anagrafica delle divisioni organizzative. Contiene Unità Produttive (UP) e aree operative (Aree Vendita, Magazzini, Aree Extra)"
+      - "Ogni UP raggruppa le aree operative di una stessa città o sede."

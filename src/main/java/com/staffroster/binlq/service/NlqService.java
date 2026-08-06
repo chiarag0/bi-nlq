@@ -17,6 +17,7 @@ import org.springframework.ai.chat.messages.SystemMessage;
 import org.springframework.ai.chat.messages.UserMessage;
 import org.springframework.ai.chat.model.ChatResponse;
 import org.springframework.ai.chat.prompt.Prompt;
+import org.springframework.ai.tool.ToolCallback;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
@@ -35,28 +36,35 @@ public class NlqService {
     private final ChatClient chatClient;
     private final MetricsCollectorAdvisor metricsAdvisor;
     private final Advisor ragAdvisor;
+    private final ToolCallback[] mcpToolCallbacks;
 
     private static final Logger log =
             LoggerFactory.getLogger(NlqService.class);
 
     public NlqService(SemanticLayerService semanticLayerService, LlmService llmService, QueryService queryService,
-                      ChatClient chatClient, MetricsCollectorAdvisor metricsAdvisor, @Qualifier("ragAdvisor") Advisor ragAdvisor) {
+                      ChatClient chatClient, MetricsCollectorAdvisor metricsAdvisor,
+                      @Qualifier("ragAdvisor") Advisor ragAdvisor,
+                      @Qualifier("customMcpToolCallbacks") ToolCallback[] mcpToolCallbacks) {
         this.semanticLayerService = semanticLayerService;
         this.llmService = llmService;
         this.queryService = queryService;
         this.chatClient = chatClient;
         this.metricsAdvisor = metricsAdvisor;
         this.ragAdvisor = ragAdvisor;
+        this.mcpToolCallbacks = mcpToolCallbacks;
     }
 
     //@Value("${llm.max-requests}")
     //private int maxRequests;
 
-    @Value("${llm.max-attempts}")
+    @Value("${llm.max-attempts:2}")
     private int maxAttempts;
 
     @Value("${rag.enabled:false}")
     private boolean ragEnabled;
+
+    @Value("${mcp.enabled:true}")
+    private boolean mcpEnabled;
 
 
     private static final String SYSTEM_PROMPT = """
@@ -72,8 +80,8 @@ public class NlqService {
             Never invoke the same tool twice. If a tool has already been executed, use its previous output.
             
             If you already have all the information you need, generate the SQL query directly,
-            enclosed between ```sql and ```. Do not include anything else besides the REASONING line and the SQL block.
-            
+            enclosed between ```sql and ```. Do not include anything else besides the REASONING line and the SQL block.           
+           
             Rules that ALWAYS apply to the SQL:
             - Generate ONLY SELECT queries. Never INSERT, UPDATE, DELETE, DROP or DDL.
             - Use ONLY the tables and columns documented in the provided schema.
@@ -113,6 +121,10 @@ public class NlqService {
             // se rag enabled aggiunge il suo advisor
             if (ragEnabled) {
                 requestSpec = requestSpec.advisors(ragAdvisor);
+            }
+            // se mcp enabled aggiungi lista tool
+            if (mcpEnabled) {
+                requestSpec = requestSpec.tools((Object[]) mcpToolCallbacks);
             }
             // aggiunge advisor per le metriche e poi chiama il modello
             // dalla chiamata estrae la chatResponse completa (sql, token, metadata, ecc)

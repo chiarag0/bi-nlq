@@ -1,0 +1,85 @@
+ table employee:
+    grain: "Una riga per dipendente"
+
+    primary_key: "id"
+
+    joins:
+      - "employee.id = shift.employee"
+      - "employee.id = activity.employee"
+      - "employee.id = justification.employee"
+      - "employee.id = breakdown.employee"
+      - "employee.id = clocking.employee"
+
+    columns:
+      id: "matricola"
+      first_name: "nome"
+      last_name: "cognome"
+      properties: "jsonb proprietà custom configurate per cliente"
+      birth: "data di nascita"
+      pic: "personal identification code"
+      sex: "sesso m/f"
+      acl: "ruolo del dipendente nel sistema"
+      supervisor: "flag supervisore"
+      enabled: "flag dipendente attivo"
+
+    jsonb:
+      properties:
+        description: "proprietà del dipendente"
+        structure:
+          Costo Orario: "costo orario del dipendente"
+          QUADRATURA_CARTELLINO: "true / false"
+          Azienda: "azienda del dipendente"
+
+      divisions:
+        description: "storico appartenenza alle divisioni"
+        structure:
+          id: "costcenter divisione"
+          start: "data inizio"
+          end: "data fine"
+
+      external_divisions:
+        description: "divisioni esterne"
+        structure:
+          id: "costcenter divisione"
+          start: "data inizio"
+          end: "data fine"
+
+      positions:
+        description: "storico posizioni e ruoli"
+        structure:
+          id: "nome posizione"
+          start: "data inizio"
+          end: "data fine"
+
+      skills:
+        description: "competenze"
+        structure:
+          id: "nome skill"
+          start: "data inizio"
+          end: "data fine"
+
+      sections:
+        description: "sezioni"
+        structure:
+          id: "nome sezione"
+          start: "data inizio"
+          end: "data fine"
+
+      contracts:
+        description: "contratti"
+        structure:
+          id: "Identificativo/codice del contratto (es. 'C_40.00h_5gg')"
+          start: "data inizio"
+          end: "data fine"
+          data.hourly_cost: "Costo orario associato al contratto"
+          data.working_days: "Giorni lavorativi settimanali previsti"
+          data.minutes_per_week: "Minuti settimanali previsti dal contratto"
+          data.parttime_percentage: "Percentuale di part-time (null se
+            full-time o non specificato)"
+
+    rules:
+      active_division:
+        condition: "jsonb_array_elements(divisions)->>'end' = ''"
+
+    notes:
+      - "esempi di acl: Addetto, Responsabile, Responsabile Negozio, Responsabile Azienda, Ufficio Marketing, Amministrativi"

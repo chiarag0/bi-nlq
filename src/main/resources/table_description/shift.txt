@@ -1,0 +1,32 @@
+table shift:
+    grain: "Una riga per dipendente per turno"
+
+    joins:
+      - "shift.employee = employee.id"
+      - "shift.employee = justification.employee AND shift.day = justification.day"
+      - "shift.employee = activity.employee AND shift.day = activity.day"
+      - "shift.employee = breakdown.employee AND shift.day = breakdown.day"
+      - "shift.employee = clocking.employee AND shift.day = clocking.day"
+      - "shift.division = division.costcenter"
+
+    columns:
+      employee: "matricola"
+      division: "divisione"
+      costcenter: "costcenter"
+      start: "ora inizio"
+      end: "ora fine"
+      bstart: "Timestamp di inizio della pausa (break) nel turno"
+      bend: "timestamp di fine della pausa (break) nel turno"
+      bduration: "durata della pausa in minuti"
+      bpaid: "pausa pagata (bool)"
+      name: "tipo giorno: WRK (lavorativo) o L (libero)"
+      day: "data"
+      ord: "minuti ordinari"
+      abs: "minuti assenza"
+      ovt: "minuti straordinario"
+      ext: "indica se il turno è di tipo esterno (bool "
+      ovtprod: "minuti straordinario produttivi"
+      totprod: "totale dei minuti produttivi nel giorno"
+
+    note:
+      - "shift contiene il consuntivo giornaliero per dipendente con tutte le misure quantitative in minuti"

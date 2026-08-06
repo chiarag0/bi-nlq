@@ -1,0 +1,27 @@
+table clocking:
+    grain: "Una riga per timbratura"
+
+    joins:
+      - "clocking.employee = employee.id"
+      - "clocking.employee = shift.employee AND clocking.day = shift.day"
+
+    columns:
+      employee: "matricola"
+      day: "giorno"
+      ts: "timestamp timbratura"
+      clock: "id dispositivo timbratura"
+      action: "tipo timbratura: entrata [E], uscita [U], inizio pausa [IP], fine pausa [FP]"
+      manual: "inserita manualmente (bool)"
+      enabled: "timbratura valida (bool)"
+      ingress: "ingresso [T] /uscita [F]"
+
+    values:
+      action:
+        E: "entrata"
+        U: "uscita"
+        IP: "inizio pausa"
+        FP: "fine pausa"
+
+    notes:
+      - "usare per analizzare timbrature, ritardi e inserimenti manuali"
+      - "per ore lavorate usare preferibilmente shift"

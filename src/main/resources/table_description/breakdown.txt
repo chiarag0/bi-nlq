@@ -1,0 +1,33 @@
+table breakdown:
+    grain: "Una riga per componente del consuntivo giornaliero di un dipendente"
+
+    joins:
+      - "breakdown.employee = employee.id"
+      - "breakdown.employee = shift.employee AND breakdown.day = shift.day"
+      - "breakdown.employee = justification.employee AND breakdown.day = justification.day"
+
+    columns:
+      employee: "matricola"
+      day: "giorno"
+      type: "ORD o DEBIT"
+      cause: "causale"
+      start: "ora inizio"
+      end: "ora fine"
+      duration: "durata in minuti"
+      anomalous: "flag anomalia"
+      statistical: "flag statistico"
+      costcenter: "jsonb centri di costo"
+      relday: "giorno di riferimento"
+
+    values:
+      type:
+        ORD: "ore ordinarie"
+        DEBIT: "assenze, anomalie, aggiunte, permessi"
+
+      cause:
+        DEFECT: "ore in meno"
+        ADDITION: "ore aggiuntive"
+
+    notes:
+      - "rappresenta la scomposizione delle ore di una giornata lavorativa nelle sue componenti: ore ordinarie, assenze, aggiunte, anomalie"
+      - "duration è espressa in minuti"

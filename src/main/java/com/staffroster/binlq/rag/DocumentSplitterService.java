@@ -24,7 +24,8 @@ public class DocumentSplitterService {
     private static final Logger log = LoggerFactory.getLogger(DocumentSplitterService.class);
 
     // splitta facendo iniziare un chunk con queste key words
-    private static final Set<String> SECTION_MARKERS = Set.of("table", "descrizione_it", "relazioni", "nome", "note_generali");
+    private static final Set<String> SECTION_MARKERS = Set.of("table", "descrizione_it", "relazioni",
+            "nome", "gruppo", "note_generali");
 
 
 
@@ -79,7 +80,7 @@ public class DocumentSplitterService {
     private List<Document> buildTableDocuments() throws IOException{
         List<Document> documents = new ArrayList<>();
         PathMatchingResourcePatternResolver resolver = new PathMatchingResourcePatternResolver();
-        Resource[] resources = resolver.getResources("classpath:DDLs/*.txt");
+        Resource[] resources = resolver.getResources("classpath:table_description/*.txt");
 
         for (Resource resource : resources) {
             String tableName = resource.getFilename().replace(".txt", "");

@@ -1,0 +1,51 @@
+table justification:
+    grain: "Una riga per giustificativo"
+
+    joins:
+      - "justification.employee = employee.id"
+      - "justification.employee = shift.employee AND justification.day = shift.day"
+      - "justification.costcenter @> to_jsonb(division.costcenter)"
+
+    columns:
+      employee: "matricola"
+      day: "giorno YYYY-MM-DD"
+      cause: "causale giustificativo"
+      start: "ora inizio"
+      end: "ora fine"
+      duration: "durata in minuti"
+      costcenter: "jsonb centri di costo"
+      type: "categoria giustificativo"
+      created: "timestamp di creazione giustificativo"
+      hourly: "giustificativo orario (true) o giornaliero (false)"
+      prod: "flag: true per giustificativi di tipo presenza con ore
+      aggiuntive produttive."
+      zm: "zero minute. se true, il giustificativo non
+      influisce sul conteggio delle ore del dipendente"
+      status: "status autorizzazione"
+      last_manager: "id dell'ultimo responsabile che ha gestito il giustificativo"
+      minutes: "Oggetto con una singola coppia chiave-valore: il
+        secondo valore corrisponde alla durata in minuti (uguale al
+        campo duration)."
+
+
+    values (examples):
+      type:
+        ABSENCE
+        OVERTIME
+
+      cause:
+        Ore piu
+        Ore meno
+        Cassa Integrazione
+        FERIE
+        MAT
+
+      status:
+        AUTHORIZED
+        PENDING
+        REJECTED
+
+    notes:
+      - "Justification è la tabella principale per l'analisi di presenze e assenze."
+      - "type contiene solo indicazione di assenza o presenza. usare cause per la motivazione specifica"
+      - "contiene ferie, permessi, malattia, congedo parentale, straordinari, cassa integrazione e altre causali"

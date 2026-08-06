@@ -28,6 +28,17 @@ relazioni:
     join: "shift.employee = justification.employee
       AND shift.day = justification.day"
     nota: "Giustificativi del dipendente nello stesso giorno"
+  - tabella: breakdown
+    join: "shift.employee = breakdown.employee
+      AND shift.day = breakdown.day"
+    nota: "Breakdown del dipendente nello stesso giorno"
+  - tabella: clocking
+    join: "shift.employee = clocking.employee
+      AND shift.day = clocking.day"
+    nota: "Timbrature del dipendente nello stesso giorno"
+  - tabella: division
+    join: "shift.division = division.costcenter"
+    nota: "Divisione/costcenter del turno"
 
 colonne:
 
