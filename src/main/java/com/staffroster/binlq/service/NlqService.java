@@ -94,6 +94,25 @@ public class NlqService {
             %s""";
 
 
+    private static final String SYSTEM_PROMPT_NO_TOOLS = """
+            You are a PostgreSQL expert working on a workforce management database.
+            Your final goal is to generate a correct and safe PostgreSQL SELECT query from a natural language question.
+            
+            When answering, always output one line starting with "REASONING:" containing a \
+            brief (1-2 sentence) explanation of your reasoning.
+            
+            Rules that ALWAYS apply to the SQL:
+            - Generate ONLY SELECT queries. Never INSERT, UPDATE, DELETE, DROP or DDL.
+            - Use ONLY the tables and columns documented in the provided schema.
+            - For JSONB fields use correct PostgreSQL syntax (->, ->>, @>, jsonb_array_elements).
+            - Return only the SQL block, enclosed between ```sql and ```, after the REASONING Line.
+            - If you believe the database does not contain enough information to answer, signal it via:
+              SELECT 'Insufficient information: [explain why].' AS message;
+            
+            Database schema:
+            %s""";
+
+
 
 
     public NlqExecutionResult queryAndRepair(NlqRequest request) throws IOException {
@@ -102,10 +121,15 @@ public class NlqService {
         EvalMetrics metrics = new EvalMetrics();
 
 
-        log.debug("Sending the following query: " + request.getNlQuery());
+        log.debug("Sending the following query: {}", request.getNlQuery());
         List<Message> messages = new ArrayList<>();
-        if (ragEnabled) {messages.add(new SystemMessage(SYSTEM_PROMPT));}
-        else messages.add(new SystemMessage(String.format(SYSTEM_PROMPT,context)));
+        String systemPrompt;
+        if (ragEnabled) {
+            systemPrompt = mcpEnabled ? SYSTEM_PROMPT : SYSTEM_PROMPT_NO_TOOLS;
+        } else {
+            systemPrompt = String.format(mcpEnabled ? SYSTEM_PROMPT : SYSTEM_PROMPT_NO_TOOLS, context);
+        }
+        messages.add(new SystemMessage(systemPrompt));
         messages.add(new UserMessage(request.getNlQuery()));
 
         // reset dello stato dell'advisor a ogni richiesta

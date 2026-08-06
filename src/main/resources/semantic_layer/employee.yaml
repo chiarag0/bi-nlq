@@ -35,7 +35,7 @@ relazioni:
     join: "employee.id = breakdown.employee"
     nota: "Dipendente a cui appartiene il breakdown"
   - tabella: clocking
-    join: "employee.id = employee.employee"
+    join: "employee.id = clocking.employee"
     nota: "Dipendente che ha effettuato la timbratura"
 
 

@@ -2,43 +2,43 @@ CREATE TABLE public.activity (
 employee varchar NULL,
 "day" date NULL,
 "name" varchar NULL,
-costcenter varchar NULL,
+costcenter jsonb NULL,
+activitycostcenter varchar NULL,
 "start" timestamp NULL,
 "end" timestamp NULL,
+duration int2 NULL,
 resource varchar NULL,
-properties jsonb NULL
-);
-
+resource_type varchar NULL,
+properties jsonb NULL,
+prod bool NULL
+)
 
 CREATE TABLE public.balance (
-	costcenter varchar NULL,
-	division varchar NULL,
-	shift varchar NULL,
-	"day" date NULL,
-	step timestamp NULL,
-	skill varchar NULL,
-	"position" varchar NULL,
-	request int4 NULL,
-	request_min int4 NULL,
-	request_forecast int4 NULL,
-	available int4 NULL
-);
-
+costcenter varchar NULL,
+division varchar NULL,
+shift varchar NULL,
+"day" date NULL,
+step timestamp NULL,
+skill varchar NULL,
+"position" varchar NULL,
+request int4 NULL,
+request_min int4 NULL,
+request_forecast int4 NULL,
+available int4 NULL
+)
 
 CREATE TABLE public.breakdown (
 employee varchar NULL,
 "day" date NULL,
 cause varchar NULL,
 "type" varchar NULL,
-statistical bool NULL,
-"start" time NULL,
-"end" time NULL,
+"start" timestamp NULL,
+"end" timestamp NULL,
 anomalous bool NULL,
 costcenter jsonb NULL,
 duration int2 NULL,
 relday date NULL
-);
-
+)
 
 CREATE TABLE public.clocking (
 employee varchar NULL,
@@ -49,18 +49,17 @@ clock varchar NULL,
 manual bool NULL,
 enabled bool NULL,
 ingress bool NULL
-);
-
+)
 
 CREATE TABLE public.division (
-costcenter varchar NULL,
+costcenter varchar NOT NULL,
 "name" varchar NULL,
 parent varchar NULL,
 properties jsonb NULL,
 tags jsonb NULL,
-sections jsonb NULL
-);
-
+sections jsonb NULL,
+CONSTRAINT division_pk PRIMARY KEY (costcenter)
+)
 
 CREATE TABLE public.employee (
 id varchar NOT NULL,
@@ -74,40 +73,42 @@ divisions jsonb NULL,
 external_divisions jsonb NULL,
 positions jsonb NULL,
 sections jsonb NULL,
+contracts jsonb NULL,
 acl varchar NULL,
 sex varchar NULL,
 supervisor bool NULL,
 enabled bool NULL,
 CONSTRAINT addetto_pk PRIMARY KEY (id)
-);
-
+)
 
 CREATE TABLE public.justification (
 employee varchar NULL,
-"start" time NULL,
-"end" time NULL,
+"start" timestamp NULL,
+"end" timestamp NULL,
 costcenter jsonb NULL,
 "type" varchar NULL,
 "day" date NULL,
 duration int2 NULL,
 created timestamp NULL,
-auth bool NULL,
 hourly bool NULL,
 cause varchar NULL,
 zm bool NULL,
 prod bool NULL,
-"data" jsonb NULL
-);
-
+minutes jsonb NULL,
+status varchar(32) NULL,
+last_manager varchar NULL
+)
 
 CREATE TABLE public.shift (
 employee varchar NULL,
 division varchar NULL,
 costcenter varchar NULL,
-"start" time NULL,
-"end" time NULL,
-pstart time NULL,
-pend time NULL,
+"start" timestamp NULL,
+"end" timestamp NULL,
+bstart timestamp NULL,
+bend timestamp NULL,
+bduration int2 NULL,
+bpaid bool NULL,
 "name" varchar NULL,
 "day" date NULL,
 ord int2 NULL,
@@ -115,6 +116,5 @@ abs int2 NULL,
 ovt int2 NULL,
 ext bool NULL,
 ovtprod int2 NULL,
-mpprod int2 NULL,
-ordprod int2 NULL
-);
+totprod int2 NULL
+)

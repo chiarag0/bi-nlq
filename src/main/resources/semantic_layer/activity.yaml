@@ -217,7 +217,7 @@ colonne:
         - valore_db: false
 
 note_generali: >
-  Activity è la tabella di dettaglio operativo — registra cosa ha
+  Activity è la tabella di dettaglio operativo: registra cosa ha
   fatto ogni dipendente durante il turno e quando. Complementare
   a shift (che registra i totali giornalieri) e a justification
   (che registra assenze e anomalie).
