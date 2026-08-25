@@ -71,7 +71,7 @@ colonne:
           - sanificazione
           - lavaggio
         valori_osservati:
-          ["Mop", "Spolvero", "Disinf-camerini", "Lavaggio"]
+          ["%pulizia%", "pul%", "Mop", "Spolvero", "Disinf-camerini", "Lavaggio"]
       - gruppo: "Attività di cassa"
         sinonimi_it:
           - cassa

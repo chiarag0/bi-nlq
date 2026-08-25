@@ -140,7 +140,16 @@ function renderTable(results) {
 
             const td = document.createElement("td");
 
-            td.innerText = row[column];
+            const value = row[column];
+
+            // le colonne jsonb arrivano come oggetto/array JS:
+            // la conversione implicita a stringa darebbe "[object Object]",
+            // quindi le serializziamo esplicitamente in JSON leggibile
+            if (value !== null && typeof value === "object") {
+                td.innerText = JSON.stringify(value);
+            } else {
+                td.innerText = value;
+            }
 
             tr.appendChild(td);
         });

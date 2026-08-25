@@ -113,9 +113,17 @@ public class NlqService {
             %s""";
 
 
+    private static final String SELFCORRECTION_PROMPT = """
+            The query above produced the following PostgreSQL error:
+            %s
+            Analyze the error and generate the corresponding corrected SQL query.
+            Return only the SQL query, enclosed between ```sql and ```.
+            """;
+
 
 
     public NlqExecutionResult queryAndRepair(NlqRequest request) throws IOException {
+        //String context = semanticLayerService.getFullContext();
         // String context = semanticLayerService.getContext("ridotto.yaml");
         String context = semanticLayerService.getContext("ddl.txt");
         EvalMetrics metrics = new EvalMetrics();
@@ -194,8 +202,7 @@ public class NlqService {
                     metricsAdvisor.getMetrics().incrementSelfCorrectionAttempts();
 
                     messages.add(new AssistantMessage("```sql\n" + sql + "\n```"));
-                    messages.add(new UserMessage("The query above produced the following PostgresSQL error: " +
-                            queryResults.error() + "Analyze it and generate the corresponding correct SQL query, enclosed between ```sql and ```.\""));
+                    messages.add(new UserMessage(String.format(SELFCORRECTION_PROMPT, queryResults.error())));
 
                     long correctionStart = System.nanoTime();
                     // ChatResponse correctionResponse = chatClient.prompt(new Prompt(messages)).call().chatResponse();

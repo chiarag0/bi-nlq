@@ -20,7 +20,7 @@ public class EvaluationService {
 
     private static final Logger log = LoggerFactory.getLogger(EvaluationService.class);
     private static final Path LOG_FILE = Path.of("evaluation_results.jsonl");
-    private static final ObjectMapper objectMapper = new ObjectMapper();
+    public static final ObjectMapper objectMapper = new ObjectMapper();
 
     public static void log(NlqRequest request, NlqResponse response, EvalMetrics metrics) {
         Map<String, Object> entry = new LinkedHashMap<>();
