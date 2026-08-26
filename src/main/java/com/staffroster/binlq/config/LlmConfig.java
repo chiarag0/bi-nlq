@@ -19,13 +19,6 @@ import java.util.Map;
 @Configuration
 public class LlmConfig {
 
-    @Value("${openai.api.key}")
-    private String apiKey;
-    @Value("${openai.api.url}")
-    private String apiUrl;
-    @Value("${openai.model}")
-    private String model;
-
     @Bean
     public ToolCallbackProvider mcpToolCallbackProvider(List<McpSyncClient> mcpSyncClients) {
         return SyncMcpToolCallbackProvider.builder()

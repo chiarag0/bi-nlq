@@ -31,7 +31,6 @@ import java.util.regex.Pattern;
 public class NlqService {
 
     private final SemanticLayerService semanticLayerService;
-    private final LlmService llmService;
     private final QueryService queryService;
     private final ChatClient chatClient;
     private final MetricsCollectorAdvisor metricsAdvisor;
@@ -41,12 +40,11 @@ public class NlqService {
     private static final Logger log =
             LoggerFactory.getLogger(NlqService.class);
 
-    public NlqService(SemanticLayerService semanticLayerService, LlmService llmService, QueryService queryService,
+    public NlqService(SemanticLayerService semanticLayerService, QueryService queryService,
                       ChatClient chatClient, MetricsCollectorAdvisor metricsAdvisor,
                       @Qualifier("ragAdvisor") Advisor ragAdvisor,
                       @Qualifier("customMcpToolCallbacks") ToolCallback[] mcpToolCallbacks) {
         this.semanticLayerService = semanticLayerService;
-        this.llmService = llmService;
         this.queryService = queryService;
         this.chatClient = chatClient;
         this.metricsAdvisor = metricsAdvisor;
@@ -124,7 +122,7 @@ public class NlqService {
 
     public NlqExecutionResult queryAndRepair(NlqRequest request) throws IOException {
         //String context = semanticLayerService.getFullContext();
-        // String context = semanticLayerService.getContext("ridotto.yaml");
+        //String context = semanticLayerService.getContext("ridotto.yaml");
         String context = semanticLayerService.getContext("ddl.txt");
         EvalMetrics metrics = new EvalMetrics();
 
