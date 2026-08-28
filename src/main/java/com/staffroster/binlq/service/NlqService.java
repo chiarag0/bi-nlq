@@ -116,14 +116,15 @@ public class NlqService {
             %s
             Analyze the error and generate the corresponding corrected SQL query.
             Return only the SQL query, enclosed between ```sql and ```.
+            Report your reasoning in italian.
             """;
 
 
 
     public NlqExecutionResult queryAndRepair(NlqRequest request) throws IOException {
         //String context = semanticLayerService.getFullContext();
-        //String context = semanticLayerService.getContext("ridotto.yaml");
-        String context = semanticLayerService.getContext("ddl.txt");
+        String context = semanticLayerService.getContext("ridotto.yaml");
+        //String context = semanticLayerService.getContext("ddl.txt");
         EvalMetrics metrics = new EvalMetrics();
 
 
@@ -215,7 +216,7 @@ public class NlqService {
 
                     String selfcorrectionSql = extractSql(correctionContent);
 
-                    chainOfThought = chainOfThought + "Self Correction - Turn: " + (attempts + 1) + ":     " + extractCoT(correctionContent) + "\n ";
+                    chainOfThought = chainOfThought + "Self Correction - Turn " + (attempts + 1) + ":     " + extractCoT(correctionContent) + "\n ";
                     log.info("Generated new SQL after self-correction:\n {}", selfcorrectionSql);
                     queryResults = queryService.execute(selfcorrectionSql);
                     sql = selfcorrectionSql;

@@ -161,10 +161,10 @@ colonne:
     descrizione: "Durata dell'attività in minuti,  
       calcolata a monte (equivalente concettualmente a  
       end - start espresso in minuti)."
-    sinonimi\_it:
-      \- durata
-      \- minuti
-      \- quanto dura
+    sinonimi_it:
+      - durata
+      - minuti
+      - quanto dura
 
   - nome: resource
     tipo: varchar

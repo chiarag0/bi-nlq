@@ -25,18 +25,10 @@ public class SemanticLayerService {
             LoggerFactory.getLogger(SemanticLayerService.class);
 
     public String getContext(String filename) throws IOException {
-        File file = ResourceUtils.getFile("classpath:semantic_layer/" + filename);
+        File file = ResourceUtils.getFile("classpath:semantic_layer/reduced_semantic_layers/" + filename);
         Files.readAllBytes(file.toPath());
         return new String(Files.readAllBytes(file.toPath()));
     }
-
-    public String getExplorationRegister() throws IOException {
-
-        File file = ResourceUtils.getFile("classpath:ExplorationRegister.txt");
-        Files.readAllBytes(file.toPath());
-        return new String(Files.readAllBytes(file.toPath()));
-    }
-
 
     @PostConstruct
     public void load() throws IOException {

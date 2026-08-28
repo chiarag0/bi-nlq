@@ -40,27 +40,28 @@ public class CachingInterceptor implements Interceptor {
         requestBody.writeTo(buffer);
         String body = buffer.readUtf8();
 
+        // estendi il timeout SOLO per questa chiamata, indipendentemente dal client
+        Chain extendedChain = chain
+                .withReadTimeout(5, java.util.concurrent.TimeUnit.MINUTES)
+                .withConnectTimeout(30, java.util.concurrent.TimeUnit.SECONDS);
+
         try {
             ObjectNode root = (ObjectNode) MAPPER.readTree(body);
-
             ObjectNode gateway = MAPPER.createObjectNode().put("caching", "auto");
-
             ObjectNode providerOptions = root.with("providerOptions");
-
             providerOptions.set("gateway", gateway);
 
             byte[] newBody = MAPPER.writeValueAsBytes(root);
-
             log.info("Injected providerOptions.gateway.caching=auto");
 
             Request newRequest = request.newBuilder().method(request.method(),
                     RequestBody.create(newBody, requestBody.contentType())).build();
 
-            return chain.proceed(newRequest);
+            return extendedChain.proceed(newRequest);
         }
         catch (Exception e) {
             log.warn("Could not inject gateway caching options.");
-            return chain.proceed(request);
+            return extendedChain.proceed(request);
         }
     }
 }

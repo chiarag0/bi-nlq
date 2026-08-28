@@ -37,6 +37,14 @@ relazioni:
   - tabella: clocking
     join: "employee.id = clocking.employee"
     nota: "Dipendente che ha effettuato la timbratura"
+  - tabella: division
+    join: "jsonb_array_elements(employee.divisions)->>'id' = division.costcenter"
+    nota: "Le divisioni di appartenenza dei dipendenti in
+      employee.divisions referenziano costcenter"
+  - tabella: division
+    join: "jsonb_array_elements(employee.sections)->>'id' = jsonb_array_elements(division.sections)->>'costCenter'"
+    nota: "Le sezioni dei dipendenti referenziano le divisioni 
+      tramite employee.sections.id = division.sections.costCenter"
 
 
 

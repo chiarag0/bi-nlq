@@ -44,9 +44,13 @@ Tre tipi distinti per tag e nome: >
 
 relazioni:
   - tabella: employee (divisions JSONB)
-    join: "div->>'id' = division.costcenter"
+    join: "jsonb_array_elements(employee.divisions)->>'id' = division.costcenter"
     nota: "Le divisioni di appartenenza dei dipendenti in
       employee.divisions referenziano costcenter"
+  - tabella: employee (sections JSONB)
+    join: "jsonb_array_elements(division.sections)->>'costCenter' = jsonb_array_elements(employee.sections)->>'id'"
+    nota: "Le sezioni dei dipendenti referenziano le divisioni 
+      tramite employee.sections.id = division.sections.costCenter"
   - tabella: shift
     join: "shift.division = division.costcenter"
     nota: "I turni sono associati a una divisione tramite costcenter"

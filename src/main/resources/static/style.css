@@ -91,10 +91,14 @@ button {
     border-radius: 6px;
 }
 
-
+#resultsContainer {
+    width: 100%;
+    overflow-x: auto;
+}
 
 table {
-    width: 100%;
+    width: max-content;
+    min-width: 100%;
 
     border-collapse: collapse;
 
@@ -107,6 +111,8 @@ th, td {
     padding: 10px;
 
     text-align: left;
+
+    white-space: nowrap;
 }
 
 th {

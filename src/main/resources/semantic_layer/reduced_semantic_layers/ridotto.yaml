@@ -10,7 +10,7 @@ tables:
     columns:
       employee:
       day: "giorno YYYY-MM-DD"
-      name: "nome attività, esempi: cassa, chiusura, pulizia"
+      name: "nome attività"
       costcenter:
       activitycostcenter:
       start:
@@ -134,6 +134,7 @@ tables:
     joins:
       - "shift.division = division.costcenter"
       - "jsonb_array_elements(employee.divisions)->>'id' = division.costcenter"
+      - "jsonb_array_elements(employee.sections)->>'id' = jsonb_array_elements(division.sections)->>'costCenter'"
       - "justification.costcenter @> to_jsonb(division.costcenter)"
 
     columns:
@@ -220,7 +221,7 @@ tables:
       contracts:
         description: "contratti"
         structure:
-          id: "Identificativo/codice del contratto (es. 'C_40.00h_5gg')"
+          id: "Identificativo/codice del contratto"
           start: "data inizio"
           end: "data fine"
           data.hourly_cost: "Costo orario associato al contratto"
