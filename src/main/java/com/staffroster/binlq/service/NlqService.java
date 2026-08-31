@@ -52,9 +52,6 @@ public class NlqService {
         this.mcpToolCallbacks = mcpToolCallbacks;
     }
 
-    //@Value("${llm.max-requests}")
-    //private int maxRequests;
-
     @Value("${llm.max-attempts:2}")
     private int maxAttempts;
 
@@ -63,6 +60,9 @@ public class NlqService {
 
     @Value("${mcp.enabled:true}")
     private boolean mcpEnabled;
+
+    @Value("${semantic.level:reduced}")
+    private String semanticLevel;
 
 
     private static final String SYSTEM_PROMPT = """
@@ -122,9 +122,14 @@ public class NlqService {
 
 
     public NlqExecutionResult queryAndRepair(NlqRequest request) throws IOException {
-        //String context = semanticLayerService.getFullContext();
-        String context = semanticLayerService.getContext("ridotto.yaml");
-        //String context = semanticLayerService.getContext("ddl.txt");
+        String context = switch (semanticLevel){
+            case "full" -> semanticLayerService.getFullContext();
+            case "reduced" -> semanticLayerService.getContext("ridotto.yaml");
+            case "ddl" -> semanticLayerService.getContext("ddl.txt");
+            default -> throw new IllegalStateException("Unexpected value: " + semanticLevel);
+        };
+
+
         EvalMetrics metrics = new EvalMetrics();
 
 
