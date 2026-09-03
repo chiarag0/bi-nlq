@@ -172,9 +172,9 @@ colonne:
       - può accedere
     valori_ammessi:
       - valore_db: true
-        sinonimi_it: ["attivo", "abilitato", "in servizio", "in forza"]
+        sinonimi_it: ["attivo", "abilitato"]
       - valore_db: false
-        sinonimi_it: ["disattivo", "disabilitato", "cessato", "non più in forza"]
+        sinonimi_it: ["disattivo", "disabilitato"]
 
 
   - nome: properties
@@ -364,7 +364,7 @@ colonne:
         data.working_days: "Giorni lavorativi settimanali previsti"
         data.minutes_per_week: "Minuti settimanali previsti dal contratto"
         data.parttime_percentage: "Percentuale di part-time (null se  
-          full-time o non specificato)"
+          full-time o non specificato, può essere null anche se il contratto è part time.)"
     esempio:
         - id: "C_40.00h_5gg"
           end: ""

@@ -133,19 +133,15 @@ colonne:
           - ore base
         valori_db: ["ORD"]
         nota: "Unica causa con type=ORD"
-      - gruppo: "Anomalia/Difetto"
+      - gruppo: "Difetto"
         type_associato: "DEBIT"
         sinonimi_it:
-          - difetto
-          - anomalia
-          - irregolarità
-          - ore mancanti non giustificate
+          - ore in meno
         valori_db: ["DEFECT"]
         nota: "Specifico di breakdown, non presente in
-          justification. Indica un'anomalia nel cartellino
-          da verificare."
+          justification. Indica ore svolte in meno."
       - gruppo: "Aggiunta"
-        type_associato: "DEBIT"
+        type_associato: "CREDIT"
         sinonimi_it:
           - aggiunta
           - ore aggiuntive
@@ -154,14 +150,6 @@ colonne:
         nota: "Specifico di breakdown, non presente in
           justification. Indica ore aggiunte rispetto
           al pianificato."
-      - gruppo: "Ore mancanti"
-        type_associato: "DEBIT"
-        sinonimi_it:
-          - ore meno
-          - ore mancanti
-          - ore in meno
-          - debito ore
-        valori_db: ["Ore meno"]
       - gruppo: "Cassa Integrazione"
         type_associato: "DEBIT"
         sinonimi_it:
@@ -214,7 +202,7 @@ colonne:
     nota_generale: >
       Le causali di breakdown si sovrappongono parzialmente
       con quelle di justification, ma breakdown ha due causali
-      specifiche: DEFECT (anomalia cartellino) e ADDITION
+      specifiche: DEFECT (ore svolte in meno) e ADDITION
       (ore aggiuntive). Quando una causa è presente in entrambe
       le tabelle, breakdown riflette il calcolo consuntivato
       mentre justification contiene la richiesta formale.

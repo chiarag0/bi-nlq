@@ -130,7 +130,7 @@ public class NlqService {
         };
 
 
-        EvalMetrics metrics = new EvalMetrics();
+        EvalMetrics metrics;
 
 
         log.debug("Sending the following query: {}", request.getNlQuery());
@@ -176,7 +176,6 @@ public class NlqService {
             String content = chatResponse.getResult().getOutput().getText();
             String sql = extractSql(content);
 
-            // TODO refactoring perché non registra il reasoning dietro alle tool call (advisor o no è uguale)
             String chainOfThought = extractCoT(content) + "\n ";
 
             if (sql == null) {
@@ -216,7 +215,6 @@ public class NlqService {
                     long correctionElapsedTime = (System.nanoTime() - correctionStart) / 1_000_000; // ms
 
                     String correctionContent = correctionResponse.chatResponse().getResult().getOutput().getText();
-                    metrics = metricsAdvisor.getMetrics();
                     metricsAdvisor.getMetrics().addLatency(correctionElapsedTime);
 
                     String selfcorrectionSql = extractSql(correctionContent);

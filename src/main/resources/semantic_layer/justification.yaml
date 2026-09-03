@@ -147,7 +147,7 @@ colonne:
           - ferie
           - vacanze
           - congedo ferie
-        valori_db: ["FERIE"]
+        valori_db: ["FERIE", "FERIE MATRIMONIALI"]
         nota: "Valore in maiuscolo: WHERE cause = 'FERIE'"
       - gruppo: "Congedo parentale"
         type_associato: "ABSENCE"
