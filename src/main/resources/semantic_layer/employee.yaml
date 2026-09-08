@@ -191,20 +191,36 @@ colonne:
     chiavi_note:
       QUADRATURA_CARTELLINO:
         descrizione: "Flag di quadratura cartellino presenze"
-        tipo_valore: "stringa booleana"
-        esempio: '{"QUADRATURA_CARTELLINO": "true"}'
+        tipo_valore: "array di oggetti contenenti una stringa booleana"
+        struttura: >
+            Il valore è memorizzato come array JSON contenente un oggetto
+            con il campo "value".
+        esempio: '{"QUADRATURA_CARTELLINO": [{"value": "true"}]}'
+      TIPO_TIMBRATURA:
+        descrizione: "Modalità di timbratura assegnata al dipendente"
+        tipo_valore: "array di oggetti contenenti una stringa"
+        struttura: >
+          Il valore è memorizzato come array JSON contenente un oggetto
+          con il campo "value".
+        esempio: '{"TIPO_TIMBRATURA": [{"value": "MULTIPLA"}]}'
       Azienda:
         descrizione: "Nome dell'azienda di appartenenza del dipendente"
         tipo_valore: "stringa"
         esempio: '{"Azienda": "Susi"}'
       Costo_Orario:
         descrizione: "Costo orario del dipendente in euro"
-        tipo_valore: "stringa numerica con virgola decimale"
-        esempio: '{"Costo Orario": "16,037"}'
+        tipo_valore: "array di oggetti contenenti una stringa numerica con virgola decimale"
+        struttura: >
+          Il valore è memorizzato come array JSON contenente un oggetto
+          con il campo "value", che rappresenta il costo orario.
+        esempio: '{"Costo Orario": [{"value": "16,037"}]}'
         nota_query: >
+          Per estrarre il costo orario utilizzare il primo elemento dell'array
+          e il campo "value":
+          properties->'Costo Orario'->0->>'value'.
           Il valore usa la virgola come separatore decimale.
-          Per confronti numerici convertire:
-          REPLACE(properties->>'Costo Orario', ',', '.')::numeric
+          Per aggregazioni o confronti numerici convertire:
+          REPLACE(properties->'Costo Orario'->0->>'value', ',', '.')::numeric.
     nota: >
       Le chiavi di properties variano per cliente. I valori sono
       stringhe anche quando rappresentano numeri o booleani.

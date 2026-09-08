@@ -23,9 +23,11 @@ primary_key: costcenter
 
 gerarchia: >
   Livello 1 — Unità Produttiva (UP)
-    parent = 1 (sempre)
+    parent = 1
     name inizia con 'UP'
     tag = '_SUM'
+  nota: usare tutte e 3 per identificare una UP
+  
 
   Livello 2 — Aree operative 
     parent = id costcenter della UP di appartenenza

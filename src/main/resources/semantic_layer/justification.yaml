@@ -136,10 +136,7 @@ colonne:
           - CIG
           - CIGS
           - cassa integrazione straordinaria
-        valori_db: ["Cassa Integrazione", "Cassa Integrazione Guadagni Straordinaria"]
-        nota: >
-          Valore esatto nel DB (stringa lunga):
-          WHERE cause = 'Cassa Integrazione Guadagni Straordinaria'
+        valori_db: ["Cassa integrazione", "Cassa Integrazione Guadagni Straordinaria"]
       - gruppo: "Ferie"
         type_associato: "ABSENCE"
         colonna_db: justification.cause
@@ -166,7 +163,7 @@ colonne:
           - maternità
           - congedo maternità
           - astensione obbligatoria
-        valori_db: ["MAT", "Allattamento"]
+        valori_db: ["MAT", "ALLATTAMENTO"]
       - gruppo: "Malattia"
         type_associato: "ABSENCE"
         colonna_db: justification.cause
