@@ -11,7 +11,7 @@ tables:
       employee:
       day: "giorno YYYY-MM-DD"
       name: "nome attività"
-      costcenter:
+      costcenter: "jsonb centro di costo"
       activitycostcenter:
       start:
       end: "timestamp fine"

@@ -110,10 +110,9 @@ colonne:
       L'elenco completo varia per cliente.
 
   - nome: costcenter
-    tipo: varchar
+    tipo: jsonb
     nullable: true
-    descrizione: "Centro di costo associato all'attività.
-      Stringa diretta (non JSONB)."
+    descrizione: "Centro di costo associato all'attività."
     sinonimi_it:
       - centro di costo
       - cdc
@@ -123,7 +122,7 @@ colonne:
   - nome: activitycostcenter
     tipo: varchar
     nullable: true
-    descrizione: "Ulteriore centro di costo associato all'attività."
+    descrizione: "Ulteriore centro di costo associato all'attività. Spesso NULL nel database, non usare per query."
 
   - nome: start
     tipo: timestamp
@@ -176,8 +175,7 @@ colonne:
       - risorsa
       - strumento
     valori_osservati:
-      ["Calzature", "Cassa Centrale", "Cassa Nuova Dx",
-      "Cassa Avanti Dx", "Seconda Sala", "Tecnico"]
+      ["Calzature", "Cassa Centrale", "Seconda Sala", "Tecnico"]
 
 
   - nome: resource_type
@@ -192,7 +190,7 @@ colonne:
         - categoria risorsa
         - zona
     valori_osservati:
-        ["Cassa", "Zona Tecnica", "Prima Sala", "VP2", "Calzature"]
+        ["Cassa", "Zona Tecnica", "VP2", "Calzature"]
 
 
   - nome: properties
