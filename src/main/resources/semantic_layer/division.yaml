@@ -145,35 +145,17 @@ colonne:
   - nome: properties
     tipo: jsonb
     nullable: true
-    struttura: "Oggetto con flag che indicano quali moduli
-     sono attivi per questa divisione.
-      I valori sono stringhe 'true'/'false', non booleani."
+    struttura: "Oggetto contenente informazioni aggiuntive relative 
+    alla divisione, come area e identificativi del punto vendita."
     sinonimi_it:
       - proprietà
-      - moduli attivi
-      - configurazione
-      - funzionalità abilitate
-    chiavi_note:
-      SHIFT_PLANNER:
-        descrizione: "Modulo pianificazione turni attivo"
-        tipo_valore: "stringa booleana"
-        nota_query: >
-          WHERE properties->>'SHIFT_PLANNER' = 'true'
-      STAFF_SCHEDULER:
-        descrizione: "Modulo schedulazione personale attivo"
-        tipo_valore: "stringa booleana"
-        nota_query: >
-          WHERE properties->>'STAFF_SCHEDULER' = 'true'
-      ACTIVITY_PLANNER:
-        descrizione: "Modulo pianificazione attività attivo"
-        tipo_valore: "stringa booleana"
-        nota_query: >
-          WHERE properties->>'ACTIVITY_PLANNER' = 'true'
-    nota: >
-      ATTENZIONE: i valori sono stringhe 'true'/'false',
-      non booleani PostgreSQL. Usare sempre ->> per i confronti:
-      WHERE properties->>'SHIFT_PLANNER' = 'true'
-      NON: WHERE (properties->'SHIFT_PLANNER')::bool = true
+      - informazioni aggiuntive
+      - dati aggiuntivi
+    schema_elemento:
+      area: "Nome dell'area associata alla divisione (stringa)"
+      id_pv: "Id del punto vendita associato alla divisione (stringa)"
+      cod_pv: "Codice del punto vendita associato alla divisione (stringa)"
+      esempio: { "area": "Aprilia", "id_pv": "11", "cod_pv": "15" }
 
   - nome: tags
     tipo: jsonb
@@ -238,8 +220,6 @@ colonne:
 
 note_generali:
   - "costcenter è la chiave primaria"
-  - "I valori di properties sono stringhe 'true'/'false':
-    usare ->> non -> per i confronti"
   - "tags = '[]' per le Aree Extra: usare = '[]'::jsonb
     non @> per questo caso"
   - "parent = '1' identifica le UP,

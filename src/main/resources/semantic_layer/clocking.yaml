@@ -70,7 +70,6 @@ colonne:
       - orario
       - momento
 
-
   - nome: action
     tipo: varchar
     nullable: true

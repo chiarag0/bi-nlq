@@ -150,7 +150,6 @@ tables:
       - "Ogni UP raggruppa le aree operative di una stessa città o sede."
 
 
-
   employee:
     grain: "Una riga per dipendente"
 

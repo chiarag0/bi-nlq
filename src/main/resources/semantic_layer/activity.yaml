@@ -40,7 +40,6 @@ colonne:
       - dipendente
       - addetto
     esempio: "1745, 60030, 1555, 1188, 362, 51"
-    nota_query: >
 
   - nome: day
     tipo: date
@@ -122,7 +121,7 @@ colonne:
   - nome: activitycostcenter
     tipo: varchar
     nullable: true
-    descrizione: "Ulteriore centro di costo associato all'attività. Spesso NULL nel database, non usare per query."
+    descrizione: "Ulteriore centro di costo associato all'attività."
 
   - nome: start
     tipo: timestamp
@@ -137,9 +136,6 @@ colonne:
       - ora inizio
       - dalle
       - dalle ore
-    nota_query: >
-     Per estrarre solo l'orario: start::time
-     Per filtrare per data: DATE(start) = '2025-03-01'
 
   - nome: end
     tipo: timestamp
@@ -220,10 +216,4 @@ note_generali: >
   a shift (che registra i totali giornalieri) e a justification
   (che registra assenze e anomalie).
   I nomi delle attività sono liberi e variano per cliente: per
-  analisi su attività specifiche verificare prima i valori presenti
-  con SELECT DISTINCT name FROM activity.
-
-avvertenze:
-  - "Per calcolare la durata: EXTRACT(EPOCH FROM (end - start)) / 60"
-  - "I valori di name sono client-specific: verificare con
-    SELECT DISTINCT name FROM activity prima di filtrare"
+  analisi su attività specifiche verificare prima i valori presenti.

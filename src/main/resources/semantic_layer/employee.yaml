@@ -91,9 +91,6 @@ colonne:
       - nato il
       - compleanno
       - età
-    nota_query: >
-      Per calcolare l'età:
-      EXTRACT(YEAR FROM AGE(birth))
 
   - nome: pic
     tipo: varchar
@@ -163,7 +160,7 @@ colonne:
   - nome: enabled
     tipo: boolean
     nullable: true
-    descrizione: "Indica se il dipendente è attivo nel sistema."
+    descrizione: "Indica se il dipendente è abilitato nel sistema."
     sinonimi_it:
       - attivo
       - abilitato
@@ -181,8 +178,8 @@ colonne:
     tipo: jsonb
     nullable: true
     struttura: >
-      Oggetto flat con proprietà custom configurate per cliente.
-      Le chiavi variano per cliente.
+      Oggetto con proprietà custom configurate per cliente.
+      Le chiavi principali variano in base alla configurazione del cliente.
     sinonimi_it:
       - proprietà
       - attributi custom
@@ -343,8 +340,6 @@ colonne:
     nullable: true
     struttura: >
       Array di oggetti. Sezioni di appartenenza del dipendente.
-      A differenza di divisions, un dipendente può appartenere
-      a più sezioni attive contemporaneamente.
     sinonimi_it:
       - sezione
       - sotto-reparto

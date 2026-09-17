@@ -269,11 +269,6 @@ colonne:
       - cost center
     schema_elemento: "Stringa identificativa del centro di costo"
     esempio: '["398"]'
-    query_utili:
-      filtra_per_cdc: >
-        WHERE costcenter @> '["398"]'
-      estrai_primo_cdc: >
-        costcenter->>0 AS centro_di_costo
 
   - nome: minutes
     tipo: jsonb

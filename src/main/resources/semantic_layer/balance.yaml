@@ -5,7 +5,7 @@ grain: "Una riga per combinazione di costcenter,
   che rappresenta il fabbisogno e la disponibilità di  
   personale in quell'intervallo."
 
-descrizione\_it: >
+descrizione_it: >
   Riguarda la pianificazione/bilanciamento del
   personale (staff balancing): fabbisogno richiesto (request,
   request_min, request_forecast) confrontato con il personale
@@ -31,7 +31,7 @@ colonne:
     tipo: varchar
     nullable: true
     descrizione: "Divisione associata alla riga."
-    sinonimi\_it:
+    sinonimi_it:
       - divisione
       - reparto
 
@@ -57,7 +57,7 @@ colonne:
     tipo: varchar
     nullable: true
     descrizione: "Competenza richiesta/associata alla riga.  
-      Probabile riferimento agli id usati in employee.skills[].id."
+      Riferimento agli id usati in employee.skills[].id."
 
   - nome: position
     tipo: varchar

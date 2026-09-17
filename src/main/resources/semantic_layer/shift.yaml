@@ -9,7 +9,7 @@ descrizione_it: >
   Consuntivo giornaliero dei turni del personale. Contiene per ogni
   dipendente e ogni giorno le ore ordinarie pianificate, le assenze,
   gli straordinari e le relative componenti produttive. È la tabella
-  centrale per KPI quantitativi su presenze, assenze e straordinari.
+  centrale per informazioni quantitative su presenze, assenze e straordinari.
   Tutte le misure temporali sono in minuti.
 
 sinonimi_it:
@@ -41,22 +41,17 @@ relazioni:
     nota: "Divisione/costcenter del turno"
 
 colonne:
-
   - nome: employee
     tipo: varchar
     nullable: true
     descrizione: "Matricola del dipendente. Foreign key verso
       employee.id. Può contenere identificativi di lavoratori
-      esterni (es. 'extraeuroma', 'extraNettuno')."
+      esterni."
     sinonimi_it:
       - matricola
       - dipendente
       - addetto
       - lavoratore
-    nota: >
-      Valori come 'extraeuroma' o 'extraNettuno' identificano
-      lavoratori esterni o interinali non presenti come record
-      standard in employee.
 
   - nome: day
     tipo: date
