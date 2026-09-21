@@ -224,6 +224,9 @@ colonne:
     nullable: true
     unita: "minuti"
     descrizione: "Totale dei minuti produttivi nel giorno."
+    nota: >
+      Se la pausa non è pagata: totprod = ord - abs + ovtprod.
+      Se la pausa è pagata: totprod = ord - abs - bduration + ovtprod.
 
   - nome: ext
     tipo: boolean

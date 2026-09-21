@@ -2,6 +2,7 @@ package com.staffroster.binlq.benchmark;
 
 import com.staffroster.binlq.evaluation.EvalMetrics;
 import com.staffroster.binlq.evaluation.NlqExecutionResult;
+import com.staffroster.binlq.evaluation.ResultNormalizer;
 import com.staffroster.binlq.model.NlqRequest;
 import com.staffroster.binlq.service.NlqService;
 import org.junit.jupiter.api.Test;
@@ -18,11 +19,10 @@ import java.nio.file.Path;
 import java.nio.file.StandardOpenOption;
 import java.util.LinkedHashMap;
 import java.util.Map;
+import java.util.Set;
 
 @SpringBootTest
 public abstract class BenchmarkRunnerTest {
-
-    private final int REPS = 3;
 
     @Autowired
     private NlqService nlqService;
@@ -35,6 +35,15 @@ public abstract class BenchmarkRunnerTest {
 
     @Autowired
     private ObjectMapper objectMapper;
+
+    // se si vuole runnare solo delle question specifiche
+    // es: "Q001" o "Q001,Q002". se vuoto = tutte
+    @Value("${benchmark.question-ids:}")
+    private String questionIdsFilter;
+
+    // se si vuole cambiare il numero di ripetizioni per query, 3 di default
+    @Value("${benchmark.reps-count:3}")
+    private int numReps;
 
     protected abstract String condition();
 
@@ -49,14 +58,22 @@ public abstract class BenchmarkRunnerTest {
         Files.createDirectories(outDir);
         Path outFile = outDir.resolve("benchmark_results_" + condition + ".jsonl");
 
+        Set<String> idsToRun = questionIdsFilter.isBlank()
+                ? Set.of()
+                : Set.of(questionIdsFilter.split("\\s*,\\s*"));
+
         try(InputStream inputStream = Files.newInputStream(Path.of("benchmark.json"))){
             JsonNode questions = objectMapper.readTree(inputStream);
 
             for (JsonNode question : questions){
                 String id = question.get("id").asString();
+                if (!idsToRun.isEmpty() && !idsToRun.contains(id)) {
+                    continue;
+                }
+
                 String nlQuery = question.get("question").asString();
 
-                for(int r = 0; r < REPS; r++){
+                for(int r = 0; r < numReps; r++){
                     NlqRequest request = new NlqRequest();
                     request.setNlQuery(nlQuery);
 
@@ -71,6 +88,13 @@ public abstract class BenchmarkRunnerTest {
                         NlqExecutionResult result = nlqService.queryAndRepair(request);
                         EvalMetrics metrics = result.metrics();
 
+                        var rawResults = result.response().getResults();
+                        if (rawResults != null) {
+                            entry.put("predRows", ResultNormalizer.normalize(rawResults));
+                        } else {
+                            entry.put("predRows", null);
+                        }
+
                         entry.put("sqlQuery", result.response().getSqlQuery());
                         entry.put("error", result.response().getError());
                         entry.put("promptTokens", metrics.getPromptTokens());
@@ -83,6 +107,7 @@ public abstract class BenchmarkRunnerTest {
 
                     } catch (Exception e) {
                         entry.put("sqlQuery", null);
+                        entry.put("predRows", null);
                         entry.put("error", "Benchmark exception: " + e.getMessage());
                     }
 
