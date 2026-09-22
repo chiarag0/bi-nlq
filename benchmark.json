@@ -578,7 +578,7 @@
     "axis_a": "A0",
     "axis_b": "B2",
     "axis_c": "C2",
-    "question": "Quanti dipendenti si sono fatti male e per quanto tempo non hanno lavorato?",
+    "question": "Quanti dipendenti si sono fatti male e per quanti minuti non hanno lavorato?",
     "gold_sql": "SELECT\n    COUNT(DISTINCT employee) AS injured_employees,\n    SUM(duration) AS non_worked_minutes\nFROM justification\nWHERE cause = 'INFORTUNIO';",
     "match_type": "exact",
     "column_groups": null,
