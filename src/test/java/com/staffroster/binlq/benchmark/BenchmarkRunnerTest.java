@@ -31,7 +31,10 @@ public abstract class BenchmarkRunnerTest {
     private String model;
 
     @Value("${semantic.level}")
-    private String semanticLayer;
+    private String semanticLevel;
+
+    @Value("${mcp.enabled}")
+    private boolean mcpEnabled;
 
     @Autowired
     private ObjectMapper objectMapper;
@@ -78,11 +81,13 @@ public abstract class BenchmarkRunnerTest {
                     request.setNlQuery(nlQuery);
 
                     Map<String, Object> entry = new LinkedHashMap<>();
-                    entry.put("queryId",id);
-                    entry.put("condition",condition);
-                    entry.put("rep",r);
-                    entry.put("model",model);
-                    entry.put("nlQuery",nlQuery);
+                    entry.put("queryId", id);
+                    entry.put("condition", condition);
+                    entry.put("rep", r);
+                    entry.put("model", model);
+                    entry.put("semanticLevel", semanticLevel);
+                    entry.put("mcpEnabled", mcpEnabled);
+                    entry.put("nlQuery", nlQuery);
 
                     try{
                         NlqExecutionResult result = nlqService.queryAndRepair(request);
