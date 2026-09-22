@@ -12,12 +12,14 @@ async function sendQuery() {
 
     const chainOfThoughtBox = document.getElementById("chainOfThoughtBox");
 
+    const cot = document.getElementById("cot");
+
     const generatedSql = document.getElementById("generatedSql");
 
     const resultsBox = document.getElementById("resultsBox");
 
     if (!query) {
-        errorBox.innerText = "Write a question before running! \n\n ";
+        errorBox.innerText = "Write a question before running!";
         errorBox.classList.remove("hidden");
         return;
     }
@@ -55,10 +57,17 @@ async function sendQuery() {
         // da json -> a oggetto js
         const data = await response.json();
 
+        console.log("DATA:", data);
+        console.log("ERROR:", data.error);
+        console.log("CHAIN OF THOUGHT:", data.chainOfThought);
+
         loading.classList.add("hidden");
 
         // errore backend
         if (data.error) {
+
+            chainOfThoughtBox.classList.remove("hidden");
+            cot.innerText = data.chainOfThought;
 
             errorBox.innerText = data.error;
 
