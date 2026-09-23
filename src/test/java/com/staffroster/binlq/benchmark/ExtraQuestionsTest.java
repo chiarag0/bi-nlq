@@ -8,6 +8,8 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.test.context.DynamicPropertyRegistry;
+import org.springframework.test.context.DynamicPropertySource;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.ObjectMapper;
 
@@ -22,6 +24,13 @@ import java.util.Set;
 
 @SpringBootTest
 public class ExtraQuestionsTest {
+    @DynamicPropertySource
+    static void config(DynamicPropertyRegistry registry) {
+        registry.add(
+                "spring.ai.openai.chat.options.model",
+                () -> System.getProperty("benchmark.model")
+        );
+    }
     @Autowired
     private NlqService nlqService;
 
@@ -76,11 +85,6 @@ public class ExtraQuestionsTest {
                     entry.put("sqlQuery", result.response().getSqlQuery());
                     entry.put("error", result.response().getError());
                     entry.put("chainOfThought", result.response().getChainOfThought());
-                    entry.put("promptTokens", metrics.getPromptTokens());
-                    entry.put("completionTokens", metrics.getCompletionTokens());
-                    entry.put("totalTokens", metrics.getTotalTokens());
-                    entry.put("latencyMs", metrics.getTotalLatencyMs());
-                    entry.put("selfCorrectionAttempts", metrics.getSelfCorrectionAttempts());
                 } catch (IOException e) {
                     entry.put("sqlQuery", null);
                     entry.put("predRows", null);

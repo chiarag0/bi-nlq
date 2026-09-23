@@ -18,9 +18,16 @@ FILENAME_PATTERN = re.compile(r"^benchmark_results_(.+)\.jsonl$")
 # metriche per cui calcoliamo una media per domanda (sulle repliche) e poi
 # una media per bucket di asse (sulle domande)
 METRIC_FIELDS = [
-    "ex_rate", "valid_rate", "tool_precision", "tool_recall",
-    "prompt_tokens", "completion_tokens", "total_tokens",
-    "latency_ms", "tool_call_count", "self_correction_attempts",
+    "ex_rate",
+    "valid_rate",
+    "tool_precision",
+    "tool_recall",
+    "prompt_tokens",
+    "completion_tokens",
+    "total_tokens",
+    "latency_ms",
+    "tool_call_count",
+    "self_correction_attempts",
 ]
 
 
@@ -357,9 +364,9 @@ def evaluate_one_file(benchmark: dict, gold_results: dict, eval_log: Path,
         record = benchmark[qid]
         bucket_tags = [
             "overall",
-            f"A/{record['axis_a']}",
-            f"B/{record['axis_b']}",
-            f"C/{record['axis_c']}",
+            f"{record['axis_a']}",
+            f"{record['axis_b']}",
+            f"{record['axis_c']}",
         ]
         for tag in bucket_tags:
             per_axis_n[tag] += 1
@@ -389,16 +396,6 @@ def evaluate_one_file(benchmark: dict, gold_results: dict, eval_log: Path,
         for row in out_lines + aggregated_rows + axis_summary_rows:
             f.write(json.dumps(row, ensure_ascii=False) + "\n")
 
-    n_reps_vals = [len(r) for r in per_query_results.values()]
-    print(f"\n{model_dir_name} / {condition}  ({eval_log})")
-    print(f"  righe lette: {n_lines}, matchate: {n_matched}, domande distinte: {len(per_query_results)} "
-          f"(rep min={min(n_reps_vals)}, max={max(n_reps_vals)})")
-    for row in axis_summary_rows:
-        print(f"  {row['axis']:10s}  n={row['n']:3d}  EX={row['ex_rate']}"
-              f"  valid_sql={row['valid_rate']}  latencyMs={row['latency_ms']}"
-              f"  totalTokens={row['total_tokens']}")
-    print(f"  -> {out_file}")
-
 
 
 def discover_eval_logs(results_root: Path) -> list[tuple[str, str, Path]]:
@@ -417,6 +414,7 @@ def discover_eval_logs(results_root: Path) -> list[tuple[str, str, Path]]:
 
 
 def cmd_evaluate(args):
+    # trasforma la lista di record in un dict indicizzato per id
     benchmark = {r["id"]: r for r in json.load(open(args.benchmark, encoding="utf-8"))}
     gold_results = json.load(open(args.gold_results, encoding="utf-8"))
 
