@@ -29,9 +29,6 @@ public class NlqController {
         this.evaluationService = evaluationService;
     }
 
-    @Value("${llm.max-attempts}")
-    private int maxAttempts;
-
 
     @PostMapping("/query")
     public ResponseEntity<NlqResponse> query(@RequestBody NlqRequest request) {

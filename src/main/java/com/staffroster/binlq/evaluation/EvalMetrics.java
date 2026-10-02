@@ -34,7 +34,7 @@ public class EvalMetrics {
     public int getTotalTokens() {return totalTokens;}
     public List<String> getCalledTools() {return calledTools;}
     public int getToolCallCount() {return calledTools.size();}
-    public Object getTotalLatencyMs() {return totalLatencyMs;}
+    public long getTotalLatencyMs() {return totalLatencyMs;}
     public void addLatency(long elapsedTime) {this.totalLatencyMs += elapsedTime;}
     public int getSelfCorrectionAttempts() {return selfCorrectionAttempts;}
 

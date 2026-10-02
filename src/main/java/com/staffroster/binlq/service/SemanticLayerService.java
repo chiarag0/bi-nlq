@@ -19,14 +19,11 @@ import java.nio.file.Path;
 public class SemanticLayerService {
     private String fullContext;
 
-    private String ExplorationRegister;
-
     private static final Logger log =
             LoggerFactory.getLogger(SemanticLayerService.class);
 
     public String getContext(String filename) throws IOException {
         File file = ResourceUtils.getFile("classpath:semantic_layer/reduced_semantic_layers/" + filename);
-        Files.readAllBytes(file.toPath());
         return new String(Files.readAllBytes(file.toPath()));
     }
 

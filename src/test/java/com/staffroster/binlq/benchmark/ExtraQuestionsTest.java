@@ -85,7 +85,7 @@ public class ExtraQuestionsTest {
                     entry.put("sqlQuery", result.response().getSqlQuery());
                     entry.put("error", result.response().getError());
                     entry.put("chainOfThought", result.response().getChainOfThought());
-                } catch (IOException e) {
+                } catch (Exception e) {
                     entry.put("sqlQuery", null);
                     entry.put("predRows", null);
                     entry.put("chainOfThought", null);

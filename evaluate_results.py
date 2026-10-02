@@ -312,6 +312,7 @@ def evaluate_one_file(benchmark: dict, gold_results: dict, eval_log: Path,
             per_query_results[qid].append(result)
 
             out_lines.append({
+                "model": model_label,
                 "record_type": "rep",
                 "queryId": qid,
                 "condition": condition,
@@ -346,6 +347,7 @@ def evaluate_one_file(benchmark: dict, gold_results: dict, eval_log: Path,
         query_agg[qid] = metrics
 
         aggregated_rows.append({
+            "model": model_label,
             "record_type": "aggregate",
             "queryId": qid,
             "condition": condition,
@@ -378,6 +380,7 @@ def evaluate_one_file(benchmark: dict, gold_results: dict, eval_log: Path,
     axis_summary_rows = []
     for tag in sorted(per_axis_n):
         summary = {
+            "model": model_label,
             "record_type": "axis_summary",
             "condition": condition,
             "axis": tag,

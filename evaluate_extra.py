@@ -23,6 +23,7 @@ def matches_expected_marker(chain_of_thought: Optional[str], expected_marker: Op
 
 @dataclass
 class ExtraResult:
+    model: str
     query_id: str
     category: str
     ex_match: bool
@@ -35,6 +36,7 @@ def evaluate_extra_question(record: dict, entry: dict) -> ExtraResult:
     query_id = record["id"]
     category = record.get("category")
 
+    model = entry.get("model")
     sql = entry.get("sqlQuery")
     no_sql = sql is None
 
@@ -47,7 +49,7 @@ def evaluate_extra_question(record: dict, entry: dict) -> ExtraResult:
 
     ex_match =  sql is None and empty_result and marker_match
 
-    return ExtraResult(query_id, category, ex_match, no_sql, empty_result, marker_match)
+    return ExtraResult(model, query_id, category, ex_match, no_sql, empty_result, marker_match)
 
 
 
@@ -83,6 +85,7 @@ def evaluate_file(benchmark_path: Path, results_path: Path, out_path: Path) -> N
             result = evaluate_extra_question(record, entry)
 
             rows_out.append({
+                "model": result.model,
                 "record_type": "question",
                 "queryId": result.query_id,
                 "category": result.category,
@@ -98,6 +101,7 @@ def evaluate_file(benchmark_path: Path, results_path: Path, out_path: Path) -> N
         all_results = [r for rs in per_category.values() for r in rs]
         for category, results in sorted(per_category.items()):
             summary_rows.append({
+                "model": result.model,
                 "record_type": "category_summary",
                 "category": category,
                 "n": len(results),
@@ -105,6 +109,7 @@ def evaluate_file(benchmark_path: Path, results_path: Path, out_path: Path) -> N
             })
 
         summary_rows.append({
+            "model": result.model,
             "record_type": "overall_summary",
             "category": "ALL",
             "n": len(all_results),

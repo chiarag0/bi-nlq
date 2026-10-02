@@ -3,7 +3,8 @@ table: clocking
 schema: public
 grain: "Una riga per timbratura. Ogni riga rappresenta un singolo
   evento di timbratura di un dipendente: entrata, uscita, inizio
-  pausa o fine pausa. Un dipendente ha più timbrature per giorno."
+  pausa o fine pausa. Un dipendente ha più timbrature per giorno.
+  Sono consentite più entrate e uscite per giorno per dipendente."
 
 descrizione_it: >
   Registro delle timbrature del personale. Contiene ogni evento
