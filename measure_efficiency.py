@@ -55,7 +55,7 @@ def collect_candidates(results_root: Path, evaluated_root: Path, benchmark: dict
                 print(f"[WARN] manca {eval_file}, salto {res_file}")
                 continue
 
-            # se il file e' stato rilanciato in append, vale l'ultima riga per (queryId, rep)
+            # se il file è stato rilanciato in append, vale l'ultima riga per (queryId, rep)
             sql_by_key = {}
             for e in load_jsonl(res_file):
                 if e.get("queryId") in benchmark:
