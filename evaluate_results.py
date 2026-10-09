@@ -12,6 +12,7 @@ from typing import Any, Optional
 FLOAT_ROUND_DECIMALS = 2
 
 EVALUATED_BENCHMARK_RESULTS = "evaluated_benchmark_results"
+BENCHMARK_RESULTS = "benchmark_results"
 
 FILENAME_PATTERN = re.compile(r"^benchmark_results_(.+)\.jsonl$")
 
@@ -231,16 +232,19 @@ def evaluate_tool_usage(record: dict, called_tools: list[str], semantic_level: O
     axis_c = record.get("axis_c")
     relevant_tools = set(record.get("relevant_tools") or [])
 
-    if axis_c == "C0" or not relevant_tools:
-        return None, None
-
     if not mcp_enabled:
         return None, None
 
-    if axis_c == "C1" and semantic_level == "full":
+    # C0: tools mai rilevanti
+    # C1: tools rilevanti solo con DDL (E5)
+    # C2: tools rilevanti con DDL e full (E5 ed E6)
+    called = set(called_tools or [])
+    tools_needed = axis_c == "C2" or (axis_c == "C1" and semantic_level == "ddl")
+    if not tools_needed:
+        return (0.0 if called else 1.0), None
+    if not relevant_tools:
         return None, None
 
-    called = set(called_tools or [])
     tp = len(relevant_tools & called)
     precision = tp / len(called) if called else 0.0
     recall = tp / len(relevant_tools)
@@ -431,9 +435,9 @@ def cmd_evaluate(args):
         evaluate_one_file(benchmark, gold_results, only_path, condition, model_dir_name)
         return
 
-    logs = discover_eval_logs(Path(benchmark_results))
+    logs = discover_eval_logs(Path(BENCHMARK_RESULTS))
     if not logs:
-        print(f"Nessun file trovato in {benchmark_results}/<model>/benchmark_results_*.jsonl")
+        print(f"Nessun file trovato in {BENCHMARK_RESULTS}/<model>/benchmark_results_*.jsonl")
         return
 
     for model_dir_name, condition, path in logs:

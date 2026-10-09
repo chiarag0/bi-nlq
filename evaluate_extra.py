@@ -73,7 +73,7 @@ def evaluate_file(benchmark_path: Path, results_path: Path, out_path: Path) -> N
 
     with open(results_path, encoding="utf-8") as f:
         for line in f:
-            line.strip()
+            line = line.strip()
             if not line:
                 continue
             entry = json.loads(line)
