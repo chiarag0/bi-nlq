@@ -393,8 +393,8 @@
     "axis_a": "A0",
     "axis_b": "B1",
     "axis_c": "C1",
-    "question": " Quanti breakdown di ore ordinarie sono stati registrati a febbraio 2025? ",
-    "gold_sql": "SELECT COUNT(*) AS anomalous_breakdowns\nFROM breakdown\nWHERE cause = 'ORD'\n    AND day >= '2025-02-01'\n    AND day < '2025-03-01';",
+    "question": "Quanti breakdown di ore ordinarie sono stati registrati a febbraio 2025? ",
+    "gold_sql": "SELECT COUNT(*) AS anomalous_breakdowns\nFROM breakdown\nWHERE type = 'ORD'\n    AND day >= '2025-02-01'\n    AND day < '2025-03-01';",
     "match_type": "exact",
     "column_groups": null,
     "order_sensitive": false,
@@ -692,7 +692,7 @@
     "axis_b": "B3",
     "axis_c": "C2",
     "question": "Quante divisioni hanno una sezione bambino e simili?",
-    "gold_sql": "SELECT COUNT(DISTINCT d.costcenter) AS division_count\nFROM division d\nCROSS JOIN LATERAL jsonb_array_elements(d.sections) AS section\nWHERE section->>'name' = 'Bambino' OR section->>'name' = 'Abbigliamento Donna-Bimbo';",
+    "gold_sql": "SELECT COUNT(DISTINCT d.costcenter) AS division_count\nFROM division d\nCROSS JOIN LATERAL jsonb_array_elements(d.sections) AS section\nWHERE section->>'name' = 'Bambino' OR section->>'name' = 'Abbigliamento Donna-Bimbo' OR section->>'name' = 'Zona 6-scarpe junior';",
     "match_type": "exact",
     "column_groups": null,
     "order_sensitive": false,
@@ -758,8 +758,18 @@
     "axis_c": "C0",
     "question": "Mostrami il numero di timbrature manuali per dipendente nel primo trimestre 2025, solo per chi ne ha più di tre.",
     "gold_sql": "SELECT \n  c.employee,\n  e.first_name,\n  e.last_name,\n  COUNT(*) AS manual_clocking_count\nFROM clocking c\nJOIN employee e\n  ON c.employee = e.id\nWHERE manual IS TRUE\n  AND c.day >= '2025-01-01' \n  AND c.day < '2025-04-01'\nGROUP BY \n  c.employee,\n  e.first_name,\n  e.last_name\nHAVING COUNT(*) > 3\nORDER BY manual_clocking_count DESC, c.employee;",
-    "match_type": "exact",
-    "column_groups": null,
+    "match_type": "subset_ok",
+    "column_groups":  [
+      [
+        "employee",
+        "manual_clocking_count"
+      ],
+      [
+        "first_name",
+        "last_name",
+        "manual_clocking_count"
+      ]
+    ],
     "order_sensitive": false,
     "tolerance": null,
     "relevant_tools": []
@@ -771,8 +781,18 @@
     "axis_c": "C0",
     "question": "Quante attività distinte ha svolto ciascun dipendente nel a marzo 2025? Includi solo i dipendenti che ne hanno svolta almeno una.",
     "gold_sql": "SELECT \n  a.employee,\n  e.first_name,\n  e.last_name,\n  COUNT(DISTINCT name) AS distinct_activities\nFROM activity a\nJOIN employee e \n  ON a.employee = e.id\nWHERE a.day >= '2025-03-01'\n  AND a.day < '2025-04-01'  \nGROUP BY\n  a.employee,\n  e.first_name,\n  e.last_name;",
-    "match_type": "exact",
-    "column_groups": null,
+    "match_type": "subset_ok",
+    "column_groups": [
+      [
+        "employee",
+        "distinct_activities"
+      ],
+      [
+        "first_name",
+        "last_name",
+        "distinct_activities"
+      ]
+    ],
     "order_sensitive": false,
     "tolerance": null,
     "relevant_tools": []
@@ -803,7 +823,7 @@
     "axis_a": "A1",
     "axis_b": "B0",
     "axis_c": "C0",
-    "question": "Mostrami le ore di straordinario per divisione confrontando gennaio e febbraio 2025.",
+    "question": "Mostrami le ore di straordinario per divisione confrontando gennaio e febbraio 2025, mostrando il nome della divisione.",
     "gold_sql": "SELECT \n  s.division,\n  d.name,\n  SUM(s.ovt) FILTER (\n    WHERE s.day >= '2025-01-01' AND s.day < '2025-02-01'\n  ) / 60.0 AS january_2025_overtime_hours,\n  SUM(s.ovt) FILTER (\n    WHERE s.day >= '2025-02-01' AND s.day < '2025-03-01'\n  ) / 60.0 AS february_2025_overtime_hours\nFROM shift s\nJOIN division d\n  ON s.division = d.costcenter\nWHERE s.day >= '2025-01-01'\n  AND s.day < '2025-03-01'\nGROUP BY \n  s.division, \n  d.name\nORDER BY\n  d.name,\n  s.division;",
     "match_type": "subset_ok",
     "column_groups": [
@@ -871,7 +891,7 @@
     "axis_a": "A1",
     "axis_b": "B1",
     "axis_c": "C0",
-    "question": "Quante ore di assenza totali ci sono state nel primo trimestre 2026 rispetto al primo trimestre 2025?",
+    "question": "Quante ore di assenza totali ci sono state nel primo trimestre 2026 rispetto al primo trimestre 2025? Scrivi i risultati in una sola riga.",
     "gold_sql": "SELECT\n  SUM(CASE WHEN day >= '2026-01-01' AND day < '2026-04-01' THEN duration END)/60.0 AS hours_2026,\n  SUM(CASE WHEN day >= '2025-01-01' AND day < '2025-04-01' THEN duration END)/60.0 AS hours_2025\nFROM justification\nWHERE type = 'ABSENCE'\n  AND day >= '2025-01-01' AND day < '2026-04-01';",
     "match_type": "subset_ok",
     "column_groups": [
@@ -889,7 +909,7 @@
     "axis_a": "A1",
     "axis_b": "B1",
     "axis_c": "C0",
-    "question": "Quante ore sono state prese per ogni tipo di permesso registrato nel sistema? Ordinali.",
+    "question": "Quante ore sono state prese per ogni tipo di giustificativo registrato nel sistema? Ordinali.",
     "gold_sql": "SELECT\n    cause AS leave_type,\n    ROUND(SUM(duration)::numeric / 60, 2) AS total_hours\nFROM justification\nWHERE cause IS NOT NULL\nGROUP BY cause\nORDER BY total_hours DESC, leave_type;",
     "match_type": "subset_ok",
     "column_groups": [
@@ -928,7 +948,7 @@
     "axis_a": "A1",
     "axis_b": "B1",
     "axis_c": "C0",
-    "question": "Quali dipendenti hanno timbrato entrata dopo le 20:00 più a marzo 2025?",
+    "question": "Quali dipendenti hanno timbrato un'entrata dalle 20:00 in poi a marzo 2025?",
     "gold_sql": "SELECT DISTINCT\n    e.id,\n    e.first_name,\n    e.last_name\nFROM clocking c\nJOIN employee e\n    ON e.id = c.employee\nWHERE c.day >= '2025-03-01'\n  AND c.day < '2025-04-01'\n  AND c.action = 'E'\n  AND c.ts::time >= TIME '20:00:00'\nORDER BY \n  e.last_name, \n  e.first_name, \n  e.id;",
     "match_type": "subset_ok",
     "column_groups": [
@@ -970,7 +990,7 @@
     "axis_a": "A1",
     "axis_b": "B1",
     "axis_c": "C0",
-    "question": "Mostrami il totale minuti di pausa per dipendente a marzo 2025.",
+    "question": "Mostrami il totale minuti di pausa per dipendente a marzo 2025, solo per chi ha fatto pause.",
     "gold_sql": "SELECT \n  s.employee,\n  e.first_name,\n  e.last_name,\n  SUM(s.bduration) AS march_break_minutes\nFROM shift s\nJOIN employee e\n  ON s.employee = e.id\nWHERE s.day >= '2025-03-01'\n  AND s.day < '2025-04-01'\n  AND s.bduration > 0\nGROUP BY \n  s.employee,\n  e.first_name,\n  e.last_name\nORDER BY s.employee;",
     "match_type": "subset_ok",
     "column_groups": [
@@ -993,7 +1013,7 @@
     "axis_a": "A1",
     "axis_b": "B1",
     "axis_c": "C0",
-    "question": "Per ogni divisione, quanti giorni il personale disponibile è stato inferiore al minimo richiesto nel 2025?",
+    "question": "Per ogni divisione presente nello storico bilanci del 2025, quanti giorni il personale disponibile è stato inferiore al minimo richiesto nel 2025?",
     "gold_sql": "SELECT\n    d.costcenter,\n    d.name,\n    COUNT(DISTINCT b.day) FILTER (\n        WHERE b.available < b.request_min\n    ) AS days_below_minimum\nFROM division d\nJOIN balance b\n    ON b.division = d.costcenter\nWHERE b.day >= '2025-01-01'\n  AND b.day < '2026-01-01'\nGROUP BY\n    d.costcenter,\n    d.name\nORDER BY\n    d.costcenter;",
     "match_type": "subset_ok",
     "column_groups": [
@@ -1139,7 +1159,7 @@
     "axis_b": "B1",
     "axis_c": "C1",
     "question": "Quante ore di assenza per causale ha accumulato ciascuna unità produttiva nel primo trimestre 2025?",
-    "gold_sql": "SELECT\n    up.costcenter AS production_unit,\n    up.name AS production_unit_name,\n    j.cause AS cause,\n    SUM(j.duration) / 60.0 AS absence_hours\nFROM division up\nJOIN division d\n    ON d.parent = up.costcenter\nJOIN justification j\n    ON j.costcenter @> to_jsonb(d.costcenter)\nWHERE up.tags @> '[\"_SUM\"]'::jsonb\n    AND  up.parent = '1'\n    AND up.name LIKE 'UP %'\n    AND j.type = 'ABSENCE'\n    AND j.day >= '2025-01-01'\n    AND j.day < '2025-04-01'\nGROUP BY\n    up.costcenter,\n    up.name,\n    j.cause\nORDER BY\n    up.costcenter,\n    j.cause;",
+    "gold_sql": "SELECT\n    up.costcenter AS production_unit,\n    up.name AS production_unit_name,\n    j.cause AS cause,\n    SUM(j.duration) / 60.0 AS absence_hours\nFROM division up\nJOIN justification j\n    ON j.type = 'ABSENCE'\n   AND j.day >= '2025-01-01'\n   AND j.day < '2025-04-01'\n   AND EXISTS (\n       SELECT 1 \n       FROM division d\n       WHERE d.parent = up.costcenter\n         AND j.costcenter @> to_jsonb(d.costcenter)\n   )\nWHERE up.tags @> '[\"_SUM\"]'::jsonb\n  AND up.parent = '1'\n  AND up.name LIKE 'UP %'\nGROUP BY\n    up.costcenter,\n    up.name,\n    j.cause\nORDER BY\n    up.costcenter,\n    j.cause;",
     "match_type": "subset_ok",
     "column_groups": [
       [
@@ -1188,7 +1208,7 @@
     "axis_a": "A1",
     "axis_b": "B1",
     "axis_c": "C1",
-    "question": "Quante ore di ferie sono state usufruite per divisione nel 2024?",
+    "question": "Quante ore di ferie sono state usufruite nel 2024 per ogni divisione registrata nel sistema?",
     "gold_sql": "SELECT\n    d.costcenter ,\n    d.name,\n    SUM(j.duration) / 60.0 AS vacation_hours\nFROM justification j\nJOIN division d\n    ON j.costcenter @> to_jsonb(d.costcenter)\nWHERE (j.cause = 'FERIE' OR j.cause = 'FERIE MATRIMONIALI')\n  AND j.day >= DATE '2024-01-01'\n  AND j.day < DATE '2025-01-01'\nGROUP BY d.costcenter, d.name\nORDER BY d.name;",
     "match_type": "subset_ok",
     "column_groups": [
@@ -1762,7 +1782,7 @@
     "axis_a": "A1",
     "axis_b": "B3",
     "axis_c": "C2",
-    "question": "Quali dipendenti lavorano nella zona 4?",
+    "question": "Quali dipendenti lavorano o hanno lavorato nella zona 4?",
     "gold_sql": "SELECT DISTINCT\n    e.id,\n    e.first_name,\n    e.last_name\nFROM employee e\nCROSS JOIN LATERAL jsonb_array_elements(e.sections) AS es(section)\nJOIN division AS d\n    ON d.sections @> jsonb_build_array(\n        jsonb_build_object(\n            'costCenter', es.section ->> 'id',\n            'name', 'Zona 4'\n        )\n    );",
     "match_type": "subset_ok",
     "column_groups": [
@@ -1810,7 +1830,7 @@
     "axis_b": "B0",
     "axis_c": "C0",
     "question": "Quali sono le tre divisioni con il maggior incremento delle ore di straordinario tra gennaio e marzo 2025?",
-    "gold_sql": "SELECT\n    s.division AS division_code,\n    d.name AS division_name,\n    COALESCE(SUM(s.ovt) FILTER (\n        WHERE s.day >= '2025-03-01'\n          AND s.day < '2025-04-01'\n    ), 0) / 60.0 AS overtime_hours_march_2025,\n    COALESCE(SUM(s.ovt) FILTER (\n        WHERE s.day >= '2026-03-01'\n          AND s.day < '2026-04-01'\n    ), 0) / 60.0 AS overtime_hours_march_2026,\n    (\n        COALESCE(SUM(s.ovt) FILTER (\n            WHERE s.day >= '2026-03-01'\n              AND s.day < '2026-04-01'\n        ), 0)\n        -\n        COALESCE(SUM(s.ovt) FILTER (\n            WHERE s.day >= '2025-03-01'\n              AND s.day < '2025-04-01'\n        ), 0)\n    ) / 60.0 AS overtime_increase_hours\nFROM shift s\nLEFT JOIN division d\n    ON d.costcenter = s.division\nWHERE s.day >= '2025-03-01'\n  AND s.day < '2026-04-01'\nGROUP BY s.division, d.name\nORDER BY overtime_increase_hours DESC, s.division\nLIMIT 3;",
+    "gold_sql": "SELECT\n    s.division AS division_code,\n    d.name AS division_name,\n    COALESCE(SUM(s.ovt) FILTER (\n        WHERE s.day >= '2025-01-01'\n          AND s.day < '2025-02-01'\n    ), 0) / 60.0 AS overtime_hours_march_2025,\n    COALESCE(SUM(s.ovt) FILTER (\n        WHERE s.day >= '2025-03-01'\n          AND s.day < '2025-04-01'\n    ), 0) / 60.0 AS overtime_hours_march_2026,\n    (\n        COALESCE(SUM(s.ovt) FILTER (\n            WHERE s.day >= '2025-03-01'\n              AND s.day < '2025-04-01'\n        ), 0)\n        -\n        COALESCE(SUM(s.ovt) FILTER (\n            WHERE s.day >= '2025-01-01'\n              AND s.day < '2025-02-01'\n        ), 0)\n    ) / 60.0 AS overtime_increase_hours\nFROM shift s\nLEFT JOIN division d\n    ON d.costcenter = s.division\nWHERE s.day >= '2025-01-01'\n  AND s.day < '2025-04-01'\nGROUP BY s.division, d.name\nORDER BY overtime_increase_hours DESC, s.division\nLIMIT 3;",
     "match_type": "subset_ok",
     "column_groups": [
       [
@@ -1859,7 +1879,6 @@
     "match_type": "subset_ok",
     "column_groups": [
       [
-        "month",
         "monthly_overtime_hours",
         "cumulative_overtime_hours"
       ]
@@ -1986,7 +2005,6 @@
     "match_type": "subset_ok",
     "column_groups": [
       [
-        "month",
         "employee_count"
       ]
     ],
@@ -2000,11 +2018,11 @@
     "axis_b": "B0",
     "axis_c": "C0",
     "question": "Quali dipendenti hanno registrato, per almeno un mese del 2025, un numero di ore lavorate superiore alla media mensile dei dipendenti della propria divisione? ",
-    "gold_sql": "WITH monthly_hours AS (\n    SELECT\n        s.employee,\n        s.division,\n        date_trunc('month', s.day::date)::date AS month,\n        SUM(COALESCE(s.ord, 0) + COALESCE(s.ovt, 0) - COALESCE(s.abs, 0)) / 60.0 AS worked_hours\n    FROM shift s\n    WHERE s.day >=  '2025-01-01'\n      AND s.day < '2026-01-01'\n    GROUP BY\n        s.employee,\n        s.division,\n        date_trunc('month', s.day::date)::date\n),\nmonthly_division_averages AS (\n    SELECT\n        division,\n        month,\n        AVG(worked_hours) AS division_average_hours\n    FROM monthly_hours\n    GROUP BY\n        division,\n        month\n)\nSELECT\n    mh.employee,\n    e.first_name,\n    e.last_name,\n    mh.division,\n    mh.month,\n    mh.worked_hours,\n    mda.division_average_hours\nFROM monthly_hours AS mh\nJOIN monthly_division_averages AS mda\n  ON mda.division = mh.division\n AND mda.month = mh.month\nJOIN employee e\n  ON e.id = mh.employee\nWHERE mh.worked_hours > mda.division_average_hours\nORDER BY\n    mh.month,\n    mh.division,\n    mh.worked_hours DESC,\n    mh.employee;",
+    "gold_sql": "WITH monthly_hours AS (\n    SELECT\n        s.employee,\n        s.division,\n        date_trunc('month', s.day)::date AS month,\n        SUM(\n            COALESCE(s.ord, 0)\n            - COALESCE(s.abs, 0)\n            + COALESCE(s.ovt, 0)\n        ) / 60.0 AS hours_worked\n    FROM shift AS s\n    WHERE s.day >= DATE '2025-01-01'\n      AND s.day < DATE '2026-01-01'\n      AND s.division IS NOT NULL\n    GROUP BY s.employee, s.division, date_trunc('month', s.day)::date\n),\ncompared AS (\n    SELECT\n        employee,\n        hours_worked,\n        AVG(hours_worked) OVER (\n            PARTITION BY division, month\n        ) AS division_monthly_average\n    FROM monthly_hours\n)\nSELECT DISTINCT\n    e.id,\n    e.first_name,\n    e.last_name\nFROM compared AS c\nJOIN employee AS e\n  ON e.id = c.employee\nWHERE c.hours_worked > c.division_monthly_average\nORDER BY e.last_name, e.first_name, e.id;",
     "match_type": "subset_ok",
     "column_groups": [
       [
-        "employee"
+        "id"
       ],
       [
         "first_name",
@@ -2020,12 +2038,12 @@
     "axis_a": "A2",
     "axis_b": "B0",
     "axis_c": "C0",
-    "question": "Per ogni dipendente che ha fatto straordinari, mostra il mese del 2025 in cui ha registrato il maggior numero di ore di straordinario e confrontalo con la media mensile di straordinario della propria divisione nello stesso mese.",
+    "question": "Per ogni dipendente che ha fatto straordinari, mostra il mese del 2025 (in formato YYYY-MM-DD) in cui ha registrato il maggior numero di ore di straordinario e confrontalo con la media mensile di straordinario della propria divisione nello stesso mese.",
     "gold_sql": "WITH monthly_overtime AS (\n    SELECT\n        s.employee,\n        s.division,\n        date_trunc('month', s.day)::date AS month_start,\n        SUM(COALESCE(s.ovt, 0)) AS overtime_minutes\n    FROM shift s\n    WHERE s.day >= '2025-01-01'\n      AND s.day < '2026-01-01'\n    GROUP BY\n        s.employee,\n        s.division,\n        date_trunc('month', s.day)::date\n),\ndivision_monthly_average AS (\n    SELECT\n        division,\n        month_start,\n        AVG(overtime_minutes) AS division_avg_overtime_minutes\n    FROM monthly_overtime\n    GROUP BY\n        division,\n        month_start\n),\nranked AS (\n    SELECT\n        m.*,\n        RANK() OVER (\n            PARTITION BY m.employee\n            ORDER BY m.overtime_minutes DESC\n        ) AS overtime_rank\n    FROM monthly_overtime AS m\n    WHERE m.overtime_minutes > 0\n)\nSELECT\n    r.employee,\n    e.first_name,\n    e.last_name,\n    r.division,\n    r.month_start AS month,\n    ROUND(r.overtime_minutes / 60.0, 2) AS employee_overtime_hours,\n    ROUND(d.division_avg_overtime_minutes / 60.0, 2) AS division_avg_overtime_hours\nFROM ranked AS r\nLEFT JOIN employee AS e\n  ON e.id = r.employee\nJOIN division_monthly_average AS d\n  ON d.division = r.division\n AND d.month_start = r.month_start\nWHERE r.overtime_rank = 1\nORDER BY\n    r.employee,\n    r.month_start;",
     "match_type": "subset_ok",
     "column_groups": [
       [
-        "id",
+        "employee",
         "month",
         "employee_overtime_hours",
         "division_avg_overtime_hours"
@@ -2038,7 +2056,7 @@
         "division_avg_overtime_hours"
       ]
     ],
-    "order_sensitive": true,
+    "order_sensitive": false,
     "tolerance": null,
     "relevant_tools": []
   },
@@ -2091,7 +2109,7 @@
     "axis_b": "B0",
     "axis_c": "C0",
     "question": "Quali sono le tre divisioni con il maggiore deficit di personale per ciascun mese del primo trimestre 2025? Ordinale per mese e poi per ranking.",
-    "gold_sql": "WITH monthly_deficit AS (\n    SELECT\n        DATE_TRUNC('month', b.day)::date AS month,\n        b.division AS division_costcenter,\n        d.name AS division_name,\n        GREATEST(\n            SUM(COALESCE(b.request, 0)) - SUM(COALESCE(b.available, 0)),\n            0\n        ) AS deficit\n    FROM balance b\n    LEFT JOIN division d\n        ON d.costcenter = b.division\n    WHERE b.day >= '2025-01-01'\n      AND b.day < '2025-04-01'\n    GROUP BY\n        DATE_TRUNC('month', b.day)::date,\n        b.division,\n        d.name\n),\nranked AS (\n    SELECT\n        month,\n        division_costcenter,\n        division_name,\n        deficit,\n        ROW_NUMBER() OVER (\n            PARTITION BY month\n            ORDER BY deficit DESC, division_name NULLS LAST, division_costcenter\n        ) AS ranking\n    FROM monthly_deficit\n)\nSELECT\n    month,\n    division_costcenter,\n    division_name,\n    deficit\nFROM ranked\nWHERE ranking <= 3\nORDER BY month, ranking;",
+    "gold_sql": "WITH monthly_deficits AS (\n    SELECT\n        date_trunc('month', b.day)::date AS month,\n        b.division,\n        d.name AS division_name,\n        SUM(GREATEST(b.request - b.available, 0)) AS deficit\n    FROM balance AS b\n    LEFT JOIN division AS d\n        ON d.costcenter = b.division\n    WHERE b.day >= DATE '2025-01-01'\n      AND b.day < DATE '2025-04-01'\n      AND b.request IS NOT NULL\n      AND b.available IS NOT NULL\n    GROUP BY date_trunc('month', b.day)::date, b.division, d.name\n),\nranked AS (\n    SELECT\n        month,\n        division,\n        division_name,\n        deficit,\n        ROW_NUMBER() OVER (\n            PARTITION BY month\n            ORDER BY deficit DESC, division_name NULLS LAST, division\n        ) AS ranking\n    FROM monthly_deficits\n    WHERE deficit > 0\n)\nSELECT\n    month,\n    ranking,\n    division,\n    division_name,\n    deficit\nFROM ranked\nWHERE ranking <= 3\nORDER BY month, ranking;",
     "match_type": "subset_ok",
     "column_groups": [
       [
@@ -2153,7 +2171,7 @@
     "axis_a": "A2",
     "axis_b": "B1",
     "axis_c": "C0",
-    "question": "Mostrami la variazione percentuale trimestre su trimestre del numero di turni esterni nel 2025.",
+    "question": "Mostrami la variazione percentuale trimestre su trimestre del numero di turni esterni nel 2025. Non includere dati del 2024.",
     "gold_sql": "WITH quarterly_shifts AS (\n    SELECT\n        DATE_TRUNC('quarter', day)::date AS quarter_start,\n        COUNT(*) AS external_shifts\n    FROM shift\n    WHERE ext IS TRUE\n      AND day >= '2024-10-01'\n      AND day < '2026-01-01'\n    GROUP BY DATE_TRUNC('quarter', day)\n),\nquarters_2025 AS (\n    SELECT\n        gs::date AS quarter_start,\n        COALESCE(q.external_shifts, 0) AS external_shifts\n    FROM GENERATE_SERIES(\n        '2025-01-01',\n        '2025-10-01',\n        INTERVAL '3 months'\n    ) AS gs\n    LEFT JOIN quarterly_shifts q\n        ON q.quarter_start = gs::date\n)\nSELECT\n    TO_CHAR(quarter_start, '\"T\"Q') AS quarter,\n    external_shifts AS external_shift_count,\n    LAG(external_shifts) OVER (ORDER BY quarter_start) AS previous_quarter_external_shifts,\n    ROUND(\n        100.0 * (\n            external_shifts\n            - LAG(external_shifts) OVER (ORDER BY quarter_start)\n        ) / NULLIF(\n            LAG(external_shifts) OVER (ORDER BY quarter_start),\n            0\n        ),\n        2\n    ) AS percentage_change\nFROM quarters_2025\nORDER BY quarter_start;",
     "match_type": "subset_ok",
     "column_groups": [
@@ -2213,7 +2231,7 @@
     "axis_a": "A2",
     "axis_b": "B1",
     "axis_c": "C0",
-    "question": "Quali dipendenti hanno una differenza media superiore a 15 minuti tra l'orario di entrata effettivo e l'orario di inizio turno pianificato nel mese di marzo 2025?",
+    "question": "Quali dipendenti hanno accumulato un ritardo medio superiore a 15 minuti tra l'orario di entrata effettivo e l'orario di inizio turno pianificato, nel mese di marzo 2025?",
     "gold_sql": "WITH daily_entries AS (\n    SELECT\n        employee,\n        day,\n        MIN(ts) AS actual_entry\n    FROM clocking\n    WHERE day >= '2025-03-01'\n      AND day < '2025-04-01'\n      AND action = 'E'\n    GROUP BY employee, day\n),\nemployee_delays AS (\n    SELECT\n        s.employee,\n        s.day,\n        EXTRACT(EPOCH FROM (e.actual_entry - s.start)) / 60.0 AS delay_minutes\n    FROM shift s\n    JOIN daily_entries AS e\n      ON e.employee = s.employee\n     AND e.day = s.day\n    WHERE s.day >= '2025-03-01'\n      AND s.day < '2025-04-01'\n      AND s.start IS NOT NULL\n)\nSELECT\n    ed.employee,\n    emp.first_name,\n    emp.last_name,\n    ROUND(AVG(ed.delay_minutes)::numeric, 2) AS average_difference_minutes,\n    COUNT(*) AS days_compared\nFROM employee_delays AS ed\nLEFT JOIN employee emp\n  ON emp.id = ed.employee\nGROUP BY\n    ed.employee,\n    emp.first_name,\n    emp.last_name\nHAVING AVG(ed.delay_minutes) > 15\nORDER BY average_difference_minutes DESC;",
     "match_type": "subset_ok",
     "column_groups": [
@@ -2235,7 +2253,7 @@
     "axis_b": "B1",
     "axis_c": "C1",
     "question": "Quanti dipendenti per unità produttiva hanno avuto almeno 100 giustificativi nel 2025?",
-    "gold_sql": "WITH justification_up AS (\n    SELECT DISTINCT\n        j.ctid AS justification_row,\n        j.employee,\n        up.costcenter AS up_costcenter,\n        up.name AS up_name\n    FROM justification j\n    CROSS JOIN LATERAL jsonb_array_elements_text(j.costcenter) AS cc(costcenter)\n    JOIN division d\n      ON d.costcenter = cc.costcenter\n    JOIN division AS up\n      ON up.costcenter = CASE\n            WHEN d.parent = '1' THEN d.costcenter\n            ELSE d.parent\n         END\n     AND up.parent = '1'\n    WHERE j.day >= '2025-01-01'\n      AND j.day < '2026-01-01'\n      AND j.employee IS NOT NULL\n),\nemployee_up_counts AS (\n    SELECT\n        up_costcenter,\n        up_name,\n        employee,\n        COUNT(*) AS justification_count\n    FROM justification_up\n    GROUP BY up_costcenter, up_name, employee\n)\nSELECT\n    up_costcenter,\n    up_name AS production_unit,\n    COUNT(*) AS employees\nFROM employee_up_counts\nWHERE justification_count >= 100\nGROUP BY up_costcenter, up_name\nORDER BY up_name;",
+    "gold_sql": "WITH justification_up AS (\n    SELECT DISTINCT\n        j.tableoid,\n        j.ctid AS justification_row,\n        j.employee,\n        up.costcenter AS up_costcenter,\n        up.name AS up_name\n    FROM justification j\n    CROSS JOIN LATERAL jsonb_array_elements_text(j.costcenter) AS cc(costcenter)\n    JOIN division d\n      ON d.costcenter = cc.costcenter\n    JOIN division AS up\n      ON up.costcenter = CASE\n            WHEN d.parent = '1' THEN d.costcenter\n            ELSE d.parent\n         END\n     AND up.parent = '1'\n    WHERE j.day >= '2025-01-01'\n      AND j.day < '2026-01-01'\n      AND j.employee IS NOT NULL\n),\nemployee_up_counts AS (\n    SELECT\n        up_costcenter,\n        up_name,\n        employee,\n        COUNT(*) AS justification_count\n    FROM justification_up\n    GROUP BY up_costcenter, up_name, employee\n)\nSELECT\n    up_costcenter,\n    up_name AS production_unit,\n    COUNT(*) AS employees\nFROM employee_up_counts\nWHERE justification_count >= 100\nGROUP BY up_costcenter, up_name\nORDER BY up_name;",
     "match_type": "subset_ok",
     "column_groups": [
       [
@@ -2259,7 +2277,7 @@
     "axis_b": "B1",
     "axis_c": "C1",
     "question": "Mostrami per ogni unità produttiva il totale ore lavorate, ore assenza e ore straordinario nel primo trimestre 2025, ordinato per ore lavorate decrescenti.",
-    "gold_sql": "SELECT\n    up.costcenter AS production_unit,\n    up.name AS production_unit_name,\n    SUM(COALESCE(s.ord,0) + COALESCE(s.ovt,0)) / 60.0 AS worked_hours,\n    COALESCE(SUM(s.abs), 0) / 60.0 AS absence_hours,\n    COALESCE(SUM(s.ovt), 0) / 60.0 AS overtime_hours\nFROM division up\nLEFT JOIN division d\n    ON d.costcenter = up.costcenter\n    OR d.parent = up.costcenter\nLEFT JOIN shift s\n    ON s.division = d.costcenter\n   AND s.day >= '2025-01-01'\n   AND s.day < '2025-04-01'\nWHERE up.parent = '1'\n    AND up.name LIKE 'UP %'\n    AND UP.tags @> '[\"_SUM\"]'::jsonb\nGROUP BY up.costcenter, up.name\nORDER BY worked_hours DESC;",
+    "gold_sql": "SELECT\n    up.costcenter AS production_unit,\n    up.name AS production_unit_name,\n    SUM(COALESCE(s.ord,0) - COALESCE(s.abs, 0) + COALESCE(s.ovt,0)) / 60.0 AS worked_hours,\n    COALESCE(SUM(s.abs), 0) / 60.0 AS absence_hours,\n    COALESCE(SUM(s.ovt), 0) / 60.0 AS overtime_hours\nFROM division up\nLEFT JOIN division d\n    ON d.costcenter = up.costcenter\n    OR d.parent = up.costcenter\nLEFT JOIN shift s\n    ON s.division = d.costcenter\n   AND s.day >= '2025-01-01'\n   AND s.day < '2025-04-01'\nWHERE up.parent = '1'\n    AND up.name LIKE 'UP %'\n    AND UP.tags @> '[\"_SUM\"]'::jsonb\nGROUP BY up.costcenter, up.name\nORDER BY worked_hours DESC;",
     "match_type": "subset_ok",
     "column_groups": [
       [
@@ -2335,7 +2353,7 @@
     "axis_b": "B1",
     "axis_c": "C1",
     "question": "Quali sono le 3 unità produttive con la crescita percentuale più alta del numero di dipendenti tra il 2024 e il 2025?",
-    "gold_sql": "WITH shift_up AS (\n    SELECT\n        s.employee,\n        EXTRACT(YEAR FROM s.day)::int AS year,\n        CASE\n            WHEN d.parent = '1' THEN d.costcenter\n            ELSE d.parent\n        END AS up_costcenter\n    FROM shift s\n    JOIN division d\n      ON d.costcenter = s.division\n    WHERE EXTRACT(YEAR FROM s.day) IN (2024, 2025)\n      AND s.employee IS NOT NULL\n),\nemployee_counts AS (\n    SELECT\n        up_costcenter,\n        COUNT(DISTINCT employee) FILTER (WHERE year = 2024) AS employees_2024,\n        COUNT(DISTINCT employee) FILTER (WHERE year = 2025) AS employees_2025\n    FROM shift_up\n    GROUP BY up_costcenter\n)\nSELECT\n    d.costcenter,\n    d.name AS unita_produttiva,\n    ec.employees_2024,\n    ec.employees_2025,\n    ROUND(\n        100.0 * (ec.employees_2025 - ec.employees_2024)\n        / NULLIF(ec.employees_2024, 0),\n        2\n    ) AS growth_percentage\nFROM employee_counts AS ec\nJOIN division AS d\n  ON d.costcenter = ec.up_costcenter\nWHERE d.parent = '1'\n  AND d.name LIKE 'UP %'\n  and d.tags @> '[\"_SUM\"]'::jsonb\n  AND ec.employees_2024 > 0\nORDER BY growth_percentage DESC, d.name\nLIMIT 3;",
+    "gold_sql": "WITH shift_up AS (\n    SELECT\n        s.employee,\n        EXTRACT(YEAR FROM s.day)::int AS year,\n        CASE\n            WHEN d.parent = '1' THEN d.costcenter\n            ELSE d.parent\n        END AS up_costcenter\n    FROM shift s\n    JOIN division d\n      ON d.costcenter = s.division\n    WHERE EXTRACT(YEAR FROM s.day) IN (2024, 2025)\n      AND s.employee IS NOT NULL\n),\nemployee_counts AS (\n    SELECT\n        up_costcenter,\n        COUNT(DISTINCT employee) FILTER (WHERE year = 2024) AS employees_2024,\n        COUNT(DISTINCT employee) FILTER (WHERE year = 2025) AS employees_2025\n    FROM shift_up\n    GROUP BY up_costcenter\n)\nSELECT\n    d.costcenter,\n    d.name AS production_unit,\n    ec.employees_2024,\n    ec.employees_2025,\n    ROUND(\n        100.0 * (ec.employees_2025 - ec.employees_2024)\n        / NULLIF(ec.employees_2024, 0),\n        2\n    ) AS growth_percentage\nFROM employee_counts AS ec\nJOIN division AS d\n  ON d.costcenter = ec.up_costcenter\nWHERE d.parent = '1'\n  AND d.name LIKE 'UP %'\n  and d.tags @> '[\"_SUM\"]'::jsonb\n  AND ec.employees_2024 > 0\nORDER BY growth_percentage DESC, d.name\nLIMIT 3;",
     "match_type": "subset_ok",
     "column_groups": [
       [
@@ -2518,8 +2536,8 @@
     "axis_a": "A2",
     "axis_b": "B2",
     "axis_c": "C1",
-    "question": "Per ciascuna unità produttiva, il maggior numero di competenze attive a marzo 2025 di almeno un dipendente.",
-    "gold_sql": "WITH employee_up AS (\n    SELECT DISTINCT\n           up.costcenter AS up_costcenter,\n           up.name AS production_unit,\n           e.id AS employee_id\n    FROM employee e\n    CROSS JOIN LATERAL jsonb_array_elements(COALESCE(e.divisions, '[]'::jsonb)) AS ed\n    JOIN division d\n      ON d.costcenter = ed->>'id'\n    JOIN division up\n      ON up.costcenter = d.parent\n     AND up.parent = '1'\n     AND up.name LIKE 'UP %'\n     AND up.tags @> '[\"_SUM\"]'::jsonb\n    WHERE COALESCE(ed->>'start', '') <= '2025-03-31'\n      AND COALESCE(ed->>'end', '') IN ('', NULL)\n       OR COALESCE(ed->>'start', '') <= '2025-03-31'\n      AND COALESCE(ed->>'end', '') >= '2025-03-01'\n),\nemployee_skill_counts AS (\n    SELECT\n        eu.up_costcenter,\n        eu.production_unit,\n        eu.employee_id,\n        COUNT(DISTINCT skill->>'id') AS active_skill_count\n    FROM employee_up AS eu\n    JOIN employee e\n      ON e.id = eu.employee_id\n    CROSS JOIN LATERAL jsonb_array_elements(COALESCE(e.skills, '[]'::jsonb)) AS skill\n    WHERE COALESCE(skill->>'start', '') <= '2025-03-31'\n      AND (\n          COALESCE(skill->>'end', '') = ''\n          OR COALESCE(skill->>'end', '') >= '2025-03-01'\n      )\n    GROUP BY eu.up_costcenter, eu.production_unit, eu.employee_id\n)\nSELECT\n    up_costcenter,\n\tproduction_unit,\n    MAX(active_skill_count) AS highest_number_of_active_skills\nFROM employee_skill_counts\nGROUP BY up_costcenter, production_unit\nORDER BY production_unit;",
+    "question": "Per ciascuna unità produttiva, il maggior numero di competenze attive a marzo 2025 di almeno un dipendente (almeno 1).",
+    "gold_sql": "",
     "match_type": "subset_ok",
     "column_groups": [
       [
@@ -2588,7 +2606,7 @@
     "axis_b": "B3",
     "axis_c": "C1",
     "question": "Confronta, per ogni dipendente con contratto attivo, il rapporto tra i minuti lavorati e i minuti settimanali previsti dal contratto nella prima settimana di febbraio 2025. Ordina i risultati in ordine alfabetico.",
-    "gold_sql": "WITH active_contracts AS (\n    SELECT\n        e.id AS employee_id,\n        e.first_name,\n        e.last_name,\n        (c->'data'->>'minutes_per_week')::numeric AS weekly_minutes\n    FROM employee e\n    CROSS JOIN LATERAL jsonb_array_elements(e.contracts) AS c\n    WHERE (c->>'start')::date <= '2025-02-07'\n      AND (\n          NULLIF(c->>'end', '') IS NULL\n          OR (c->>'end')::date >= '2025-02-01'\n      )\n)\nSELECT\n    ac.employee_id,\n    ac.first_name,\n    ac.last_name,\n    SUM(COALESCE(s.ord,0) + COALESCE(s.ovt,0)) AS worked_minutes,\n    ac.weekly_minutes AS contract_weekly_minutes,\n    COALESCE(SUM(s.totprod), 0)::numeric\n        / NULLIF(ac.weekly_minutes, 0) AS worked_to_contract_ratio\nFROM active_contracts AS ac\nLEFT JOIN shift s\n    ON s.employee = ac.employee_id\n   AND s.day BETWEEN '2025-02-01' AND '2025-02-07'\nGROUP BY\n    ac.employee_id,\n    ac.first_name,\n    ac.last_name,\n    ac.weekly_minutes\nORDER BY\n    ac.last_name NULLS LAST,\n    ac.first_name NULLS LAST,\n    ac.employee_id;",
+    "gold_sql": "WITH active_contracts AS (\n    SELECT\n        e.id AS employee_id,\n        e.first_name,\n        e.last_name,\n        (c->'data'->>'minutes_per_week')::numeric AS weekly_minutes\n    FROM employee e\n    CROSS JOIN LATERAL jsonb_array_elements(e.contracts) AS c\n    WHERE (c->>'start')::date <= '2025-02-07'\n      AND (\n          NULLIF(c->>'end', '') IS NULL\n          OR (c->>'end')::date >= '2025-02-01'\n      )\n)\nSELECT\n    ac.employee_id,\n    ac.first_name,\n    ac.last_name,\n    SUM(COALESCE(s.ord,0) - COALESCE(s.abs,0) + COALESCE(s.ovt,0)) AS worked_minutes,\n    ac.weekly_minutes AS contract_weekly_minutes,\n    COALESCE(SUM(COALESCE(s.ord,0) - COALESCE(s.abs,0) + COALESCE(s.ovt,0)), 0)::numeric\n        / NULLIF(ac.weekly_minutes, 0) AS worked_to_contract_ratio\nFROM active_contracts AS ac\nLEFT JOIN shift s\n    ON s.employee = ac.employee_id\n   AND s.day BETWEEN '2025-02-01' AND '2025-02-07'\nGROUP BY\n    ac.employee_id,\n    ac.first_name,\n    ac.last_name,\n    ac.weekly_minutes\nORDER BY\n    ac.last_name NULLS LAST,\n    ac.first_name NULLS LAST,\n    ac.employee_id;",
     "match_type": "subset_ok",
     "column_groups": [
       [
@@ -2899,8 +2917,8 @@
     "axis_a": "A2",
     "axis_b": "B3",
     "axis_c": "C2",
-    "question": "Per ogni punto vendita, mostra il mese del 2025 con la maggiore quantità di ore dedicate ad attività relative alle calzature e affiancalo alla media annuale del punto vendita.",
-    "gold_sql": "WITH stores AS (\n    SELECT costcenter, name AS store\n    FROM division\n    WHERE tags @> '[\"PDV\"]'::jsonb\n),\nmonths AS (\n    SELECT generate_series(\n               DATE '2025-01-01',\n               DATE '2025-12-01',\n               INTERVAL '1 month'\n           )::date AS month\n),\nstore_months AS (\n    SELECT s.costcenter, s.store, m.month\n    FROM stores s\n    CROSS JOIN months m\n),\nmonthly_hours AS (\n    SELECT\n        sh.division AS costcenter,\n        date_trunc('month', a.day)::date AS month,\n        SUM(a.duration) / 60.0 AS monthly_hours\n    FROM activity a\n    JOIN (\n        SELECT DISTINCT employee, day, division\n        FROM shift\n        WHERE day >= '2025-01-01'\n          AND day < '2026-01-01'\n    ) sh\n      ON sh.employee = a.employee\n     AND sh.day = a.day\n    WHERE a.day >= '2025-01-01'\n      AND a.day < '2026-01-01'\n      AND a.name ~* '(calzatur|scarpe|scarpa|ciabatt|infradit|trekking|running)'\n    GROUP BY sh.division, date_trunc('month', a.day)::date\n),\nannual_summary AS (\n    SELECT\n        sm.costcenter,\n        sm.store,\n        sm.month,\n        COALESCE(mh.monthly_hours, 0.0) AS monthly_hours,\n        AVG(COALESCE(mh.monthly_hours, 0.0)) OVER (\n            PARTITION BY sm.costcenter\n        ) AS annual_average_hours,\n        ROW_NUMBER() OVER (\n            PARTITION BY sm.costcenter\n            ORDER BY COALESCE(mh.monthly_hours, 0.0) DESC, sm.month\n        ) AS rn\n    FROM store_months sm\n    LEFT JOIN monthly_hours mh\n      ON mh.costcenter = sm.costcenter\n     AND mh.month = sm.month\n)\nSELECT\n    costcenter,\n\tstore,\n    TO_CHAR(month, 'YYYY-MM') AS best_month,\n    ROUND(monthly_hours, 2) AS maximum_monthly_hours,\n    ROUND(annual_average_hours, 2) AS annual_average_monthly_hours\nFROM annual_summary\nWHERE rn = 1\nORDER BY store;",
+    "question": "Per ogni punto vendita, mostra il mese del 2025 con la maggiore quantità di ore dedicate ad attività relative alle calzature e affiancalo alla media annuale del punto vendita. Includi anche i punti vendita che non ne hanno registrate.",
+    "gold_sql": "WITH stores AS (\n    SELECT costcenter, name AS store\n    FROM division\n    WHERE tags @> '[\"PDV\"]'::jsonb\n),\nmonths AS (\n    SELECT generate_series(\n               DATE '2025-01-01',\n               DATE '2025-12-01',\n               INTERVAL '1 month'\n           )::date AS month\n),\nstore_months AS (\n    SELECT s.costcenter, s.store, m.month\n    FROM stores s\n    CROSS JOIN months m\n),\nmonthly_hours AS (\n    SELECT\n        sh.division AS costcenter,\n        date_trunc('month', a.day)::date AS month,\n        SUM(a.duration) / 60.0 AS monthly_hours\n    FROM activity a\n    JOIN (\n        SELECT DISTINCT employee, day, division\n        FROM shift\n        WHERE day >= '2025-01-01'\n          AND day < '2026-01-01'\n    ) sh\n      ON sh.employee = a.employee\n     AND sh.day = a.day\n    WHERE a.day >= '2025-01-01'\n      AND a.day < '2026-01-01'\n      AND a.name ~* '(calzatur|scarpe|scarpa|ciabatt|infradit)'\n    GROUP BY sh.division, date_trunc('month', a.day)::date\n),\nannual_summary AS (\n    SELECT\n        sm.costcenter,\n        sm.store,\n        sm.month,\n        COALESCE(mh.monthly_hours, 0.0) AS monthly_hours,\n        AVG(COALESCE(mh.monthly_hours, 0.0)) OVER (\n            PARTITION BY sm.costcenter\n        ) AS annual_average_hours,\n        ROW_NUMBER() OVER (\n            PARTITION BY sm.costcenter\n            ORDER BY COALESCE(mh.monthly_hours, 0.0) DESC, sm.month\n        ) AS rn\n    FROM store_months sm\n    LEFT JOIN monthly_hours mh\n      ON mh.costcenter = sm.costcenter\n     AND mh.month = sm.month\n)\nSELECT\n    costcenter,\n  store,\n    TO_CHAR(month, 'YYYY-MM') AS best_month,\n    ROUND(monthly_hours, 2) AS maximum_monthly_hours,\n    ROUND(annual_average_hours, 2) AS annual_average_monthly_hours\nFROM annual_summary\nWHERE rn = 1\nORDER BY store;",
     "match_type": "subset_ok",
     "column_groups": [
       [

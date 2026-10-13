@@ -161,7 +161,6 @@ public class NlqService {
 
 
         try {
-            long start = System.nanoTime();
             // costruiamo gradualmente la richiesta
             // crea il prompt utilizzando i messaggi registrati
             ChatClient.ChatClientRequestSpec requestSpec = chatClient.prompt(new Prompt(messages))
@@ -174,6 +173,8 @@ public class NlqService {
             if (mcpEnabled) {
                 requestSpec = requestSpec.tools((Object[]) mcpToolCallbacks);
             }
+
+            long start = System.nanoTime();
             // aggiunge advisor per le metriche e poi chiama il modello
             // dalla chiamata estrae la chatResponse completa (sql, token, metadata, ecc)
             ChatClientResponse clientResponse = requestSpec

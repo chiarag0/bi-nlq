@@ -1,6 +1,7 @@
 table: shift
 schema: public
-grain: "Una riga per turno lavorativo per dipendente per giorno.
+grain: "Una riga per turno lavorativo per dipendente.
+  Un dipendente può avere più di un turno per giorno.
   Rappresenta il consuntivo giornaliero di un dipendente: ore
   ordinarie, assenze, straordinari. È la fact table principale
   del sistema."

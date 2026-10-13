@@ -14,6 +14,7 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.nio.file.StandardOpenOption;
 import java.util.Set;
 
 
@@ -31,10 +32,11 @@ public class GoldRunnerTest {
 
     @Test
     void runGoldQueries() throws IOException {
-        ObjectNode results = objectMapper.createObjectNode();
         Set<String> idsToRun = questionIdsFilter.isBlank()
                 ? Set.of()
                 : Set.of(questionIdsFilter.split("\\s*,\\s*"));
+
+        Path outFile = Path.of("gold_results.jsonl");
 
         try (InputStream inputStream = Files.newInputStream(Path.of("benchmark.json"))) {
             JsonNode questions = objectMapper.readTree(inputStream);
@@ -48,25 +50,25 @@ public class GoldRunnerTest {
                 String goldSql = question.get("gold_sql").asText();
 
                 ObjectNode entry = objectMapper.createObjectNode();
+                entry.put("queryId", id);
+
                 if (goldSql == null || goldSql.isBlank()) {
                     entry.putNull("rows");
                     entry.put("error", "gold_sql mancante");
-                    results.set(id, entry);
-                    continue;
+                } else {
+                    QueryService.QueryResult result = queryService.execute(goldSql);
+                    if (result.error() != null) {
+                        entry.putNull("rows");
+                        entry.put("error", result.error());
+                    } else {
+                        entry.set("rows", objectMapper.valueToTree(ResultNormalizer.normalize(result.result())));
+                        entry.putNull("error");
+                    }
                 }
 
-                QueryService.QueryResult result = queryService.execute(goldSql);
-                if (result.error() != null) {
-                    entry.putNull("rows");
-                    entry.put("error", result.error());
-                } else {
-                    entry.set("rows", objectMapper.valueToTree(ResultNormalizer.normalize(result.result())));
-                    entry.putNull("error");
-                }
-                results.set(id, entry);
+                Files.writeString(outFile, objectMapper.writeValueAsString(entry) + System.lineSeparator(),
+                        StandardOpenOption.CREATE, StandardOpenOption.APPEND);
             }
         }
-
-        objectMapper.writeValue(Path.of("gold_results.json").toFile(), results);
     }
 }

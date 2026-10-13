@@ -19,7 +19,8 @@ FILENAME_PATTERN = re.compile(r"^benchmark_results_(.+)\.jsonl$")
 # metriche per cui calcoliamo una media per domanda (sulle repliche) e poi
 # una media per bucket di asse (sulle domande)
 METRIC_FIELDS = [
-    "ex_rate",
+    "ex_avg",
+    "ex_at_k",
     "valid_rate",
     "tool_precision",
     "tool_recall",
@@ -254,7 +255,8 @@ def evaluate_tool_usage(record: dict, called_tools: list[str], semantic_level: O
 # Media sulle repliche disponibili per una singola domanda (avg@k)
 def query_metrics(results: list[EvaluationResult]) -> dict:
     return {
-        "ex_rate": safe_mean([int(r.ex_match) for r in results]),
+        "ex_avg": safe_mean([int(r.ex_match) for r in results]),
+        "ex_at_k": int(any(r.ex_match for r in results)),
         "valid_rate": safe_mean([int(r.valid_sql) for r in results]),
         "tool_precision": safe_mean([r.tool_precision for r in results]),
         "tool_recall": safe_mean([r.tool_recall for r in results]),
@@ -419,11 +421,21 @@ def discover_eval_logs(results_root: Path) -> list[tuple[str, str, Path]]:
     return found
 
 
+def load_jsonl_by_id(path: str) -> dict:
+    out = {}
+    with open(path, encoding="utf-8") as f:
+        for line in f:
+            line = line.strip()
+            if not line:
+                continue
+            entry = json.loads(line)
+            out[entry["queryId"]] = entry
+    return out
 
 def cmd_evaluate(args):
     # trasforma la lista di record in un dict indicizzato per id
     benchmark = {r["id"]: r for r in json.load(open(args.benchmark, encoding="utf-8"))}
-    gold_results = json.load(open(args.gold_results, encoding="utf-8"))
+    gold_results = load_jsonl_by_id(args.gold_results)
 
     if args.only:
         only_path = Path(args.only)
@@ -452,7 +464,7 @@ def main():
     parser = argparse.ArgumentParser()
 
     parser.add_argument("--benchmark", default="benchmark.json")
-    parser.add_argument("--gold-results", default="gold_results.json")
+    parser.add_argument("--gold-results", default="gold_results.jsonl")
     parser.add_argument("--only", default=None,
                         help="scora solo questo file invece di scansionare tutto benchmark_results/")
 
