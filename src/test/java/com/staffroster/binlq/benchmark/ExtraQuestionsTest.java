@@ -30,6 +30,7 @@ public class ExtraQuestionsTest {
                 "spring.ai.openai.chat.options.model",
                 () -> System.getProperty("benchmark.model")
         );
+        registry.add("semantic.level", () -> System.getProperty("benchmark.semantic-level", "full"));
     }
     @Autowired
     private NlqService nlqService;

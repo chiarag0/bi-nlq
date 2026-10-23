@@ -112,6 +112,8 @@ colonne:
           - fine pausa
           - pausa finisce
           - rientra dalla pausa
+    note:
+      Ordine atteso nell'arco di una giornata: E(,IP,FP)*,U(,E(,IP,FP)*,U)*.
 
   - nome: clock
     tipo: varchar

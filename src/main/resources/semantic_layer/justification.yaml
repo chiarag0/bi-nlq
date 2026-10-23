@@ -155,7 +155,7 @@ colonne:
           - paternità
           - congedo
           - astensione
-        valori_db: ["Congedo parentale", "Congedo parentale giorni"]
+        valori_db: ["Congedo parentale", "Congedo parentale giorni", "Congedo Obbligatorio Padre"]
       - gruppo: "Maternità"
         type_associato: "assenza"
         colonna_db: justification.cause

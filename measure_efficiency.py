@@ -16,8 +16,6 @@ Output: una riga JSONL per candidato in
 con i tempi grezzi (times_ms). L'aggregazione (mediana/media, ranking,
 normalizzazione) si fa in uno script separato.
 
-Il file è riprendibile: le domande già presenti nell'output vengono saltate.
-
 Uso:
   PGPASSWORD=... python measure_efficiency.py
   python measure_efficiency.py --only Q001,Q002 --runs 10
@@ -142,12 +140,8 @@ def main():
     out_path = Path(args.out)
     out_path.parent.mkdir(parents=True, exist_ok=True)
 
-    done = set()
-    if out_path.exists():
-        done = {e["queryId"] for e in load_jsonl(out_path)}
-
-    todo = [q for q in sorted(candidates) if q not in done and (only is None or q in only)]
-    print(f"{len(todo)} domande da misurare ({len(done)} gia' presenti)")
+    todo = [q for q in sorted(candidates) if only is None or q in only]
+    print(f"{len(todo)} domande da misurare")
 
     conn = psycopg.connect(args.dsn, autocommit=True)
     conn.execute("SET jit = off")
@@ -156,7 +150,7 @@ def main():
 
     rng = random.Random(args.seed)
 
-    with open(out_path, "a", encoding="utf-8") as out:
+    with open(out_path, "w", encoding="utf-8") as out:
         for n, qid in enumerate(todo, 1):
             cands = candidates[qid]
             print(f"[{n}/{len(todo)}] {qid}: {len(cands)} candidati")

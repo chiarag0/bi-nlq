@@ -127,9 +127,9 @@ def main():
     parser.add_argument("--evaluated-root", default="evaluated_benchmark_results")
     parser.add_argument("--rep-agg", choices=sorted(REP_AGGS), default="median",
                         help="come aggregare le repliche corrette di una domanda")
-    parser.add_argument("--tie-tol", type=float, default=0.10,
-                        help="tolleranza relativa su rel_time per il pareggio (default 10%%)")
-    parser.add_argument("--tie-abs-ms", type=float, default=1.0,
+    parser.add_argument("--tie-tol", type=float, default=0.01,
+                        help="tolleranza relativa su rel_time per il pareggio")
+    parser.add_argument("--tie-abs-ms", type=float, default=0.01,
                         help="tolleranza assoluta in ms per il pareggio")
     args = parser.parse_args()
 

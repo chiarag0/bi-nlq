@@ -226,6 +226,7 @@ colonne:
     unita: "minuti"
     descrizione: "Totale dei minuti produttivi nel giorno."
     nota: >
+      È minore o uguale al numero di minuti lavorati.
       Se la pausa non è pagata: totprod = ord - abs + ovtprod.
       Se la pausa è pagata: totprod = ord - abs - bduration + ovtprod.
 
@@ -240,4 +241,6 @@ note_generali: >
   quantitative in minuti. Per analisi su periodi usare sempre
   SUM() con GROUP BY su day, division o employee. Tutte le misure
   (ord, abs, ovt, ovtprod, ordprod, totprod) sono in minuti:
-  dividere per 60.0 per ottenere ore.
+  dividere per 60.0 per ottenere ore. 
+  Ore lavorate e ore produttive  non sono la stessa cosa, con ore lavorate >= ore produttive.
+  Possono esserci turni spezzati.
