@@ -97,8 +97,11 @@
     "axis_c": "C0",
     "question": "Qual è la durata media delle attività registrate a marzo 2025?",
     "gold_sql": "SELECT AVG(duration) AS avg_duration_activities\nFROM activity\nWHERE day >= '2025-03-01'\n  AND day < '2025-04-01';",
-    "match_type": "exact",
-    "column_groups": null,
+    "match_type": "subset_ok",
+    "column_groups": [
+      [
+        "avg_duration_activities"
+      ]],
     "order_sensitive": false,
     "tolerance": {
       "type": "absolute",
@@ -892,7 +895,7 @@
     "axis_b": "B1",
     "axis_c": "C0",
     "question": "Quante ore di assenza totali ci sono state nel primo trimestre 2026 rispetto al primo trimestre 2025? Scrivi i risultati in una sola riga.",
-    "gold_sql": "SELECT\n  SUM(CASE WHEN day >= '2026-01-01' AND day < '2026-04-01' THEN abs ELSE 0 END) / 60.0 AS hours_2026,\n  SUM(CASE WHEN day >= '2025-01-01' AND day < '2025-04-01' THEN abs ELSE 0 END) / 60.0 AS hours_2025,\nFROM shift\nWHERE (day >= '2026-01-01' AND day < '2026-04-01')\n   OR (day >= '2025-01-01' AND day < '2025-04-01');",
+    "gold_sql": "SELECT\n  SUM(CASE WHEN day >= '2026-01-01' AND day < '2026-04-01' THEN abs ELSE 0 END) / 60.0 AS hours_2026,\n  SUM(CASE WHEN day >= '2025-01-01' AND day < '2025-04-01' THEN abs ELSE 0 END) / 60.0 AS hours_2025\nFROM shift\nWHERE (day >= '2026-01-01' AND day < '2026-04-01')\n   OR (day >= '2025-01-01' AND day < '2025-04-01');",
     "match_type": "subset_ok",
     "column_groups": [
       [
@@ -910,7 +913,7 @@
     "axis_b": "B1",
     "axis_c": "C0",
     "question": "Quante ore sono state prese per ogni tipo di giustificativo registrato nel sistema? Ordinali.",
-    "gold_sql": "SELECT\n    cause AS leave_type,\n    ROUND(SUM(duration)::numeric / 60, 2) AS total_hours\nFROM justification\nWHERE cause IS NOT NULL\nGROUP BY cause\nORDER BY total_hours DESC, leave_type;",
+    "gold_sql": "SELECT\n    type AS leave_type,\n    ROUND(SUM(duration)::numeric / 60, 2) AS total_hours\nFROM justification\nWHERE type IS NOT NULL\nGROUP BY type\nORDER BY total_hours DESC, leave_type;",
     "match_type": "subset_ok",
     "column_groups": [
       [
@@ -2148,7 +2151,7 @@
     "axis_a": "A2",
     "axis_b": "B1",
     "axis_c": "C0",
-    "question": "Per ogni dipendente, qual è il tipo di assenza che ha totalizzato più ore nel 2025? Mostra nome, cognome, tipo di assenza e totale ore. In caso di parità mostra tutti i tipi.”",
+    "question": "Per ogni dipendente, qual è il tipo di assenza che ha totalizzato più ore nel 2025? Mostra nome, cognome, tipo di assenza e totale ore. In caso di parità mostra tutti i tipi.",
     "gold_sql": "WITH absence_totals AS (\n    SELECT\n        j.employee,\n        e.first_name,\n        e.last_name,\n        j.cause AS absence_type,\n        SUM(j.duration) / 60.0 AS total_hours\n    FROM justification j\n    JOIN employee e\n        ON e.id = j.employee\n    WHERE j.type = 'ABSENCE'\n      AND j.day >= '2025-01-01'\n      AND j.day < '2026-01-01'\n    GROUP BY\n        j.employee,\n        e.first_name,\n        e.last_name,\n        j.cause\n),\nranked_absences AS (\n    SELECT\n        *,\n        RANK() OVER (\n            PARTITION BY employee\n            ORDER BY total_hours DESC\n        ) AS absence_rank\n    FROM absence_totals\n)\nSELECT\n    employee,\n    first_name,\n    last_name,\n    absence_type,\n    total_hours\nFROM ranked_absences\nWHERE absence_rank = 1\nORDER BY last_name, first_name, employee;\n",
     "match_type": "exact",
     "column_groups": [

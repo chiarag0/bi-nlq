@@ -7,7 +7,7 @@ grain: "Una riga per giustificativo. Ogni riga rappresenta una
 
 descrizione_it: >
   Registro dei giustificativi del personale. Contiene assenze e
-  presenze con causale, durata, fascia oraria e stato di
+  presenze con tipo, causale, durata, fascia oraria e stato di
   autorizzazione. È la tabella principale per analisi su presenze,
   assenze, permessi e integrazioni salariali.
 
@@ -80,7 +80,6 @@ colonne:
           - assenza
           - assenze
           - non presente
-          - fuori sede
       - valore_db: "OVERTIME"
         sinonimi_it:
           - straordinario
@@ -155,15 +154,15 @@ colonne:
           - paternità
           - congedo
           - astensione
-        valori_db: ["Congedo parentale", "Congedo parentale giorni", "Congedo Obbligatorio Padre"]
+        valori_db: ["Congedo parentale", "Congedo Obbligatorio Padre"]
       - gruppo: "Maternità"
-        type_associato: "assenza"
+        type_associato: "ABSENCE"
         colonna_db: justification.cause
         sinonimi_it:
           - maternità
           - congedo maternità
           - astensione obbligatoria
-        valori_db: ["MAT", "ALLATTAMENTO"]
+        valori_db: ["MAT"]
       - gruppo: "Malattia"
         type_associato: "ABSENCE"
         colonna_db: justification.cause
