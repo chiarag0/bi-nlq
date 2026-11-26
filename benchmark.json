@@ -674,7 +674,7 @@
     "axis_b": "B3",
     "axis_c": "C2",
     "question": "Quante ore sono state dedicate ad attività di pulizia e affini a marzo 2025?",
-    "gold_sql": "SELECT\n    COALESCE(\n        SUM(EXTRACT(EPOCH FROM (a.\"end\" - a.\"start\")) / 3600.0),\n        0\n    ) AS cleaning_and_related_hours\nFROM activity a\nWHERE a.name ~* '(puliz|pul_|pul[[:space:]]|pulcas|pulexpo|pulfaretti|lavaggio|lav\\.|lavpav|lavmag|lavdonna|lavuomo|lavcalz|lavoccasioni|lav_vetrina|lav[[:space:]]|mocio|mop|aspirap|spazzatur|immondizia|butt[[:space:]]*imm|cest_immondizia|svuotarecestini|igienizz|disinf|spolver|spolv|spol[_[:space:]]|specchi|vetrin|raschiet|macchi|ragnatel|bagni|bagno|lavanderia)'\n    AND a.day >= '2025-03-01'\n    AND a.day < '2025-04-01';",
+    "gold_sql": "SELECT\n    ROUND(COALESCE(SUM(a.duration), 0) / 60.0, 2) AS cleaning_and_related_hours\nFROM activity AS a\nWHERE a.day >= DATE '2025-03-01'\n  AND a.day < DATE '2025-04-01'\n  AND (\n      LOWER(BTRIM(a.name)) ~\n          '^(pul|aspirap|mop|mocio|spol|igienizz|disinf|lavaggio)'\n      OR LOWER(BTRIM(a.name)) IN (\n          'lavcalzature',\n          'lavdonna',\n          'lavmagcalz',\n          'lavoccasioni',\n          'lavpicking',\n          'lavuomo',\n          'lav vetrina',\n          'lav zona5',\n          'lav. pav. zona 10',\n          'lav. pav. zona 2',\n          'lav. pav. zona 3',\n          'lav. pav. zona 4',\n          'lav. pav. zona 5',\n          'lav. pav. zona 6',\n          'lav. pav. zona 7',\n          'lav. pav. zona 8',\n          'sancassa1',\n          'bagniuffimmondizia',\n          'bagnospogliatoi',\n          'bagspogfrigomicro',\n          'butt imm',\n          'buttimm',\n          'cest_immondizia',\n          'immondizia',\n          'spazzatura',\n          'svuotarecestini',\n          'macchie pavimento',\n          'togliere macchie',\n          'togliragnatele',\n          'specchicamerini',\n          'specchi negozio',\n          'specchi_negozio'\n      )\n  );",
     "match_type": "exact",
     "column_groups": null,
     "order_sensitive": false,
@@ -1081,7 +1081,7 @@
     "axis_b": "B1",
     "axis_c": "C0",
     "question": "Per ogni centro di costo, mostrami le ore complessive di breakdown il cui tipo indica che sono state svolte ore in meno rispetto alle previste, poi ordina i risultati per il nome della divisione.",
-    "gold_sql": "SELECT\n    d.costcenter AS costcenter,\n    d.name AS division_name,\n    SUM(b.duration) / 60.0 AS num_hours\nFROM division d\nJOIN breakdown b\n    ON b.costcenter @> to_jsonb(d.costcenter)\n   AND b.cause = 'DEFECT'\nGROUP BY \n  d.costcenter, \n  d.name\nORDER BY \n  d.name;",
+    "gold_sql": "SELECT cc.costcenter_id AS costcenter,\n       d.name AS division_name,\n       SUM(b.duration) / 60.0 AS num_hours\nFROM breakdown b\nCROSS JOIN LATERAL jsonb_array_elements_text(b.costcenter) AS cc(costcenter_id)\nLEFT JOIN division d ON d.costcenter = cc.costcenter_id\nWHERE b.cause = 'DEFECT'\nGROUP BY cc.costcenter_id, d.name\nORDER BY d.name, cc.costcenter_id;",
     "match_type": "subset_ok",
     "column_groups": [["costcenter","num_hours"]],
     "order_sensitive": true,
@@ -1185,7 +1185,7 @@
     "axis_b": "B1",
     "axis_c": "C1",
     "question": "Mostrami il numero di timbrature manuali per unità produttiva nel primo trimestre 2025.",
-    "gold_sql": "SELECT\n    up.costcenter AS production_unit_id,\n    up.name AS production_unit,\n    COUNT(*) AS manual_clocking_count\nFROM clocking c\nJOIN shift s\n    ON s.employee = c.employee\n   AND s.day = c.day\nJOIN division d\n    ON d.costcenter = s.division\nJOIN division up\n    ON up.costcenter = d.parent\n   AND up.parent = '1'\n   AND up.name LIKE 'UP %'\n   AND up.tags @> '[\"_SUM\"]'::jsonb\nWHERE c.manual = true\n  AND c.day >= '2025-01-01'\n  AND c.day < '2025-04-01'\nGROUP BY up.costcenter, up.name\nORDER BY up.name;\n",
+    "gold_sql": "SELECT\n    up.costcenter AS production_unit_id,\n    up.name AS production_unit,\n    COUNT(DISTINCT (\n        c.employee,\n        c.day,\n        c.ts,\n        c.action,\n        c.clock\n    )) AS manual_clocking_count\nFROM clocking c\nJOIN shift s\n    ON s.employee = c.employee\n   AND s.day = c.day\nJOIN division d\n    ON d.costcenter = s.division\nJOIN division up\n    ON up.costcenter = d.parent\n   AND up.parent = '1'\n   AND up.name LIKE 'UP %'\n   AND up.tags @> '[\"_SUM\"]'::jsonb\nWHERE c.manual = true\n  AND c.day >= DATE '2025-01-01'\n  AND c.day < DATE '2025-04-01'\nGROUP BY up.costcenter, up.name\nORDER BY up.name;",
     "match_type": "subset_ok",
     "column_groups": [
       [
@@ -1209,7 +1209,7 @@
     "axis_b": "B1",
     "axis_c": "C1",
     "question": "Quante ore di ferie sono state usufruite nel 2024 per ogni divisione registrata nel sistema?",
-    "gold_sql": "SELECT\n    d.costcenter ,\n    d.name,\n    SUM(j.duration) / 60.0 AS vacation_hours\nFROM justification j\nJOIN division d\n    ON j.costcenter @> to_jsonb(d.costcenter)\nWHERE (j.cause = 'FERIE' OR j.cause = 'FERIE MATRIMONIALI')\n  AND j.day >= DATE '2024-01-01'\n  AND j.day < DATE '2025-01-01'\n  AND j.status = 'AUTHORIZED'\nGROUP BY d.costcenter, d.name\nORDER BY d.name;",
+    "gold_sql": "SELECT\n    d.costcenter,\n    d.name,\n    COALESCE(SUM(j.duration), 0) / 60.0 AS vacation_hours\nFROM division d\nLEFT JOIN justification j\n    ON j.costcenter @> to_jsonb(d.costcenter)\n   AND (j.cause = 'FERIE' OR j.cause = 'FERIE MATRIMONIALI')\n   AND j.day >= DATE '2024-01-01'\n   AND j.day < DATE '2025-01-01'\n   AND j.status = 'AUTHORIZED'\nGROUP BY d.costcenter, d.name\nORDER BY d.name;",
     "match_type": "subset_ok",
     "column_groups": [
       [
@@ -2378,7 +2378,7 @@
     "axis_b": "B2",
     "axis_c": "C0",
     "question": "Quali divisioni hanno il rapporto più alto tra ore in debito e ore ordinarie nel primo trimestre 2025?",
-    "gold_sql": "SELECT\n    d.costcenter AS division_costcenter,\n    d.name AS division,\n    SUM(b.duration) FILTER (WHERE b.type = 'DEBIT') / 60.0 AS debit_hours,\n    SUM(b.duration) FILTER (WHERE b.type = 'ORD') / 60.0 AS regular_hours,\n    (\n        SUM(b.duration) FILTER (WHERE b.type = 'DEBIT')::numeric\n        / NULLIF(\n            SUM(b.duration) FILTER (WHERE b.type = 'ORD'),\n            0\n        )\n    ) AS debit_to_regular_ratio\nFROM breakdown b\nJOIN division d\n  ON EXISTS (\n      SELECT 1\n      FROM jsonb_array_elements_text(b.costcenter) AS cc(value)\n      WHERE cc.value = d.costcenter\n  )\nWHERE b.day >= '2025-01-01'\n  AND b.day < '2025-04-01'\nGROUP BY d.costcenter, d.name\nHAVING SUM(b.duration) FILTER (WHERE b.type = 'ORD') > 0\nORDER BY deficit_to_regular_ratio DESC NULLS LAST;",
+    "gold_sql": "SELECT\n    d.costcenter AS division_costcenter,\n    d.name AS division,\n    SUM(b.duration) FILTER (WHERE b.type = 'DEBIT') / 60.0 AS debit_hours,\n    SUM(b.duration) FILTER (WHERE b.type = 'ORD') / 60.0 AS regular_hours,\n    (\n        SUM(b.duration) FILTER (WHERE b.type = 'DEBIT')::numeric\n        / NULLIF(\n            SUM(b.duration) FILTER (WHERE b.type = 'ORD'),\n            0\n        )\n    ) AS debit_to_regular_ratio\nFROM breakdown b\nJOIN division d\n  ON EXISTS (\n      SELECT 1\n      FROM jsonb_array_elements_text(b.costcenter) AS cc(value)\n      WHERE cc.value = d.costcenter\n  )\nWHERE b.day >= '2025-01-01'\n  AND b.day < '2025-04-01'\nGROUP BY d.costcenter, d.name\nHAVING SUM(b.duration) FILTER (WHERE b.type = 'ORD') > 0\nORDER BY debit_to_regular_ratio DESC NULLS LAST;",
     "match_type": "subset_ok",
     "column_groups": [
       [

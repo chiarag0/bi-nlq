@@ -1,0 +1,339 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>bi-nlq · benchmark live</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400&display=swap">
+<style>
+:root{
+  --bg:#edf0f3; --panel:#fff; --ink:#1b2430; --muted:#66727f; --line:#d9dee4;
+  --ok:#1fa395; --mid:#c28a1a; --yel:#e6c619; --org:#e8772a; --bad:#d9544b; --pend:#cdd4dc; --info:#5a86c9;
+  --mono:"IBM Plex Mono",ui-monospace,Consolas,monospace;
+}
+@media (prefers-color-scheme:dark){
+  :root{--bg:#12171d; --panel:#1b222b; --ink:#e6ebf0; --muted:#8c98a5; --line:#2b3440;
+        --ok:#35b3a6; --mid:#e0a93b; --yel:#f0d44a; --org:#f29149; --bad:#e2675d; --pend:#323c48; --info:#7ba0d6}
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.45 "IBM Plex Sans",system-ui,sans-serif}
+header{display:flex;flex-wrap:wrap;gap:12px 20px;align-items:center;padding:14px 24px;background:var(--panel);border-bottom:1px solid var(--line)}
+header h1{font-size:16px;font-weight:600;margin:0 8px 0 0}
+select,input,button{font:inherit;color:inherit;background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:5px 8px}
+input[type=number]{width:60px}
+label{color:var(--muted);display:flex;gap:6px;align-items:center}
+.status{margin-left:auto;display:flex;gap:8px;align-items:center;color:var(--muted)}
+.dot{width:9px;height:9px;border-radius:50%;background:var(--pend)}
+.dot.live{background:var(--ok);animation:pulse 1.4s infinite}
+.dot.idle{background:var(--mid)}
+@keyframes pulse{50%{opacity:.35}}
+@media (prefers-reduced-motion:reduce){.dot.live{animation:none}}
+main{max-width:1280px;margin:0 auto;padding:20px 24px 60px;display:grid;gap:16px}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:16px 18px}
+h2{font-size:13px;font-weight:600;margin:0 0 12px;color:var(--muted)}
+.meta{display:flex;flex-wrap:wrap;gap:6px 18px;color:var(--muted);font-size:13px}
+.meta b{color:var(--ink);font-weight:500}
+.top{display:grid;grid-template-columns:minmax(240px,1fr) 2fr;gap:16px}
+@media(max-width:860px){.top{grid-template-columns:1fr}}
+.big{font-size:56px;font-weight:600;line-height:1;letter-spacing:-.02em}
+.big small{font-size:22px;color:var(--muted);font-weight:400}
+.progress{height:8px;border-radius:4px;background:var(--pend);overflow:hidden;margin:14px 0 6px}
+.progress>i{display:block;height:100%;background:var(--info);transition:width .4s}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:12px;margin-top:14px}
+.kpi span{display:block;color:var(--muted);font-size:12px}
+.kpi b{font-size:20px;font-weight:600}
+svg{display:block;width:100%;height:auto}
+.stack{display:flex;height:22px;border-radius:4px;overflow:hidden;background:var(--pend)}
+.stack i{display:block;height:100%}
+.legend{display:flex;flex-wrap:wrap;gap:6px 16px;margin-top:10px;font-size:13px}
+.legend span::before{content:"";display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:6px;background:var(--c)}
+.cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:16px}
+.bar{display:grid;grid-template-columns:34px 1fr 78px;gap:10px;align-items:center;margin:6px 0}
+.bar .track{height:10px;background:var(--pend);border-radius:3px;overflow:hidden}
+.bar .track i{display:block;height:100%;background:var(--ok)}
+.bar em{font-style:normal;color:var(--muted);font-size:12px;text-align:right}
+.grid-group{margin-bottom:12px}
+.grid-group h3{margin:0 0 6px;font-size:12px;font-weight:500;color:var(--muted)}
+.cells{display:flex;flex-wrap:wrap;gap:4px}
+.cells{display:grid;grid-template-columns:repeat(50,minmax(0,1fr));gap:4px;min-width:700px}
+#gridWrap{overflow-x:auto}
+.cell{width:100%;height:26px;border-radius:3px;background:var(--pend);border:2px solid transparent;cursor:pointer;padding:0}
+.cell.ok{background:var(--ok)} .cell.yel{background:var(--yel)} .cell.org{background:var(--org)} .cell.bad{background:var(--bad)}
+.cell.partial{border-color:var(--info)}
+.cell.sel{outline:2px solid var(--ink);outline-offset:1px}
+.cell:focus-visible{outline:2px solid var(--ink);outline-offset:1px}
+.detail{margin-top:12px;border-top:1px solid var(--line);padding-top:12px}
+.detail h4{margin:0 0 6px;font-size:14px}
+pre{margin:6px 0 0;padding:10px;background:var(--bg);border-radius:6px;font:12px/1.5 var(--mono);overflow-x:auto;white-space:pre-wrap;word-break:break-word}
+.tag{display:inline-block;font-size:12px;padding:1px 7px;border-radius:10px;border:1px solid var(--line);color:var(--muted);margin-right:4px}
+.pill{font-size:12px;padding:1px 8px;border-radius:10px;color:#fff;white-space:nowrap}
+table{width:100%;border-collapse:collapse}
+th,td{text-align:left;padding:7px 8px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-weight:500;color:var(--muted);font-size:12px}
+tr.row{cursor:pointer} tr.row:hover td{background:var(--bg)}
+td.q{max-width:480px}
+.num{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.perrun{display:flex;flex-wrap:wrap;gap:4px 16px;margin-top:10px;font-size:12px;color:var(--muted)}
+.perrun em{font-style:normal}
+.perrun b{font-size:14px;color:var(--ink);font-weight:500}
+.perrun i{font-style:normal}
+.passk{margin-top:4px;font-size:14px;color:var(--muted)}
+.passk b{font-size:16px;font-weight:500;color:var(--ink)}
+.tooltbl td,.tooltbl th{padding:5px 6px}
+.copy{font-size:12px;padding:1px 8px;margin-left:8px;cursor:pointer}
+.copy:hover{background:var(--line)}
+.empty{color:var(--muted);padding:30px;text-align:center}
+.err{color:var(--bad)}
+</style>
+</head>
+<body>
+<header>
+  <h1>bi-nlq · benchmark live</h1>
+  <label>Run <select id="runSel"></select></label>
+  <label>Repliche attese <b id="repsAuto">–</b> <span title="Calcolate dalla replica più alta presente nel jsonl">(auto)</span></label>
+  <div class="status"><span class="dot" id="dot"></span><span id="statusTxt">connessione…</span></div>
+</header>
+
+<main id="app"><div class="empty">Cerco i file in benchmark_results/…</div></main>
+
+<script>
+const OUT = {
+  correct:["Corretta","--ok"], wrong_result:["Risultato errato","--bad"], sql_error:["Errore SQL","--mid"],
+  no_sql:["Formato non rispettato / nessun SQL","--info"], refused:["Rifiuto (non consentita)","--pend"],
+  insufficient:["Informazioni insufficienti","--pend"], exception:["Eccezione benchmark","--bad"]
+};
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const css = v => getComputedStyle(document.documentElement).getPropertyValue(v).trim();
+const mean = a => a.length ? a.reduce((x,y)=>x+y,0)/a.length : null;
+const pct = x => x==null ? "–" : (x*100).toFixed(1)+"%";
+const fmtMs = ms => { if(ms==null) return "–"; const s=ms/1000; return s<60 ? s.toFixed(1)+" s" : Math.floor(s/60)+" m "+Math.round(s%60)+" s"; };
+
+let state = null, selected = null, onlyWrong = false, lastCount = -1, lastChange = 0, expanded = new Set();
+
+async function loadRuns(){
+  const runs = await (await fetch("/api/runs")).json();
+  const sel = $("#runSel"), cur = sel.value;
+  const sorted = runs.slice().sort((a,b)=>a.model.localeCompare(b.model,undefined,{numeric:true}) || a.condition.localeCompare(b.condition,undefined,{numeric:true}));
+  sel.innerHTML = sorted.map(r=>`<option value="${esc(r.path)}">${esc(r.model)} · ${esc(r.condition)}</option>`).join("");
+  if(!runs.length){ $("#app").innerHTML = '<div class="empty">Nessun file benchmark_results/&lt;modello&gt;/benchmark_results_&lt;condizione&gt;.jsonl trovato. Lancia un test Config*Test: la pagina si aggiorna da sola.</div>'; return false; }
+  // se non è stata scelta una run, o ne è comparsa una più recente, segui la più recente
+  if(!cur || !runs.some(r=>r.path===cur)) sel.value = runs[0].path; else sel.value = cur;
+  return true;
+}
+
+async function refresh(){
+  try{
+    if(!(await loadRuns())) return setStatus("idle","nessuna run");
+    const path = $("#runSel").value;
+    const r = await fetch(`/api/state?path=${encodeURIComponent(path)}`);
+    const data = await r.json();
+    if(data.error) throw new Error(data.error);
+    state = data;
+    if(state.rows.length !== lastCount){ lastCount = state.rows.length; lastChange = Date.now(); }
+    render();
+  }catch(e){ setStatus("idle","errore: "+e.message); }
+}
+
+function setStatus(kind, txt){ $("#dot").className = "dot "+kind; $("#statusTxt").textContent = txt; }
+
+function render(){
+  const {rows, benchmark} = state;
+  const reps = Math.max(1, ...rows.map(r=>r.rep+1));  // repliche attese = rep più alto + 1
+  $("#repsAuto").textContent = reps;
+  const total = benchmark.length * reps, done = rows.length;
+  const correct = rows.filter(r=>r.ex).length;
+  const valid = rows.filter(r=>r.valid).length;
+  const lat = rows.map(r=>r.latency_ms).filter(x=>x!=null);
+  const tok = rows.map(r=>r.tokens).filter(x=>x!=null);
+  const recentLat = mean(lat.slice(-20));
+  const eta = recentLat!=null ? recentLat*(total-done) : null;
+  const sinceChange = (Date.now()-lastChange)/1000;
+  if(done>=total) setStatus("idle","completata");
+  else if(sinceChange<120) setStatus("live","in esecuzione");
+  else setStatus("idle","nessun nuovo risultato da "+Math.round(sinceChange/60)+" min");
+
+  // esiti
+  const counts = {}; rows.forEach(r=>counts[r.outcome]=(counts[r.outcome]||0)+1);
+
+  // per domanda
+  const byQ = {}; rows.forEach(r=>(byQ[r.queryId] ||= []).push(r));
+  const qMean = f => mean(Object.values(byQ).map(rs=>mean(rs.map(r=>r[f]).filter(v=>v!=null))).filter(v=>v!=null));
+    const qList = Object.values(byQ);
+  const passAll = qList.length ? qList.filter(rs=>rs.some(r=>r.ex)).length/qList.length : null;
+  const cAxes = [...new Set(benchmark.map(b=>b.c))].sort();
+  const toolByC = cAxes.map(c=>{
+    const qs = qList.filter(rs=>rs[0].axis_c===c);
+    const m = f => mean(qs.map(rs=>mean(rs.map(r=>r[f]).filter(v=>v!=null))).filter(v=>v!=null));
+    return {c, n:qs.length, prec:m("tool_precision"), rec:m("tool_recall")};
+  });
+  const tokIn = rows.map(r=>r.prompt_tokens).filter(x=>x!=null), tokOut = rows.map(r=>r.completion_tokens).filter(x=>x!=null);
+  const fmtTok = a => a.length ? Math.round(mean(a)).toLocaleString("it") : "–";
+
+  // per asse
+  const axes = {};
+  rows.forEach(r=>[r.axis_a,r.axis_b,r.axis_c].forEach(t=>{ const a = axes[t] ||= {n:0,ok:0}; a.n++; if(r.ex) a.ok++; }));
+  const axisHtml = g => Object.keys(axes).filter(k=>k[0]===g).sort().map(k=>{
+    const a=axes[k], p=a.ok/a.n;
+    return `<div class="bar"><b>${k}</b><div class="track"><i style="width:${p*100}%"></i></div><em>${pct(p)} · ${a.n}</em></div>`; }).join("");
+
+  const gridHtml = `<div class="cells">`+
+    benchmark.map(b=>{
+      const rs = byQ[b.id] || []; let cls="";
+      if(rs.length){ const k = rs.filter(r=>r.ex).length; cls = k===rs.length ? "ok" : k===0 ? "bad" : k===1 ? "org" : "yel"; if(rs.length<reps) cls+=" partial"; }
+      const tip = `${b.id} · ${b.b} ${b.c}` + (rs.length ? ` · ${rs.filter(r=>r.ex).length}/${rs.length} corrette` : " · in attesa");
+      return `<button class="cell ${cls} ${selected===b.id?"sel":""}" data-q="${b.id}" title="${esc(tip)}" aria-label="${esc(tip)}"></button>`;
+    }).join("")+`</div>`;
+
+  const feedRows = rows.slice().reverse().filter(r=>!onlyWrong || !r.ex);
+
+  $("#app").innerHTML = `
+  <div class="panel"><div class="meta">
+    <span>Modello <b>${esc(state.model)}</b></span><span>Configurazione <b>${esc(state.condition)}</b></span>
+    ${state.condition==="E4"?"":`<span>Semantic layer <b>${esc(state.semanticLevel)}</b></span>`}<span>MCP <b>${state.mcpEnabled?"attivo":"disattivato"}</b></span>
+  </div></div>
+
+  <div class="top">
+    <div class="panel">
+      <h2>Execution accuracy finora</h2>
+      <div class="big">${done?(correct/done*100).toFixed(1):"–"}<small>%</small></div>
+      <div class="meta" style="margin-top:6px">${correct} corrette su ${done} risposte</div>
+      <div class="passk" title="Domande con almeno una replica corretta, sulle domande già risposte">ex@${reps} <b>${pct(passAll)}</b> <span>(${qList.filter(rs=>rs.some(r=>r.ex)).length} / ${qList.length} domande)</span></div>
+      <div class="perrun">${Array.from({length:reps},(_,k)=>{
+        const rr = rows.filter(r=>r.rep===k), ok = rr.filter(r=>r.ex).length;
+        return `<span title="${ok} corrette su ${rr.length} (${benchmark.length} domande)"><em>Run ${k+1}</em> <b>${rr.length?(ok/rr.length*100).toFixed(1)+"%":"–"}</b>${rr.length&&rr.length<benchmark.length?` <i>${rr.length}/${benchmark.length}</i>`:""}</span>`;
+      }).join("")}</div>
+      <div class="progress"><i style="width:${Math.min(100,done/total*100)}%"></i></div>
+      <div class="meta"><span><b>${done}</b> / ${total} (${benchmark.length} domande × ${reps} rep)</span><span>${done<total?"fine stimata tra <b>"+fmtMs(eta)+"</b>":"<b>run completata</b>"}</span></div>
+    </div>
+    <div class="panel">
+      <h2>Andamento dell'accuracy per replica (cumulativa)</h2>
+      ${chart(rows, benchmark.length)}
+      <div class="kpis">
+        <div class="kpi"><span>SQL valido</span><b>${pct(done?valid/done:null)}</b></div>
+        <div class="kpi"><span>Latenza media</span><b>${fmtMs(mean(lat))}</b></div>
+        <div class="kpi"><span>Token medi (input)</span><b>${fmtTok(tokIn)}</b></div>
+        <div class="kpi"><span>Token medi (output)</span><b>${fmtTok(tokOut)}</b></div>
+        <div class="kpi"><span>Token totali</span><b>${tok.reduce((a,b)=>a+b,0).toLocaleString("it")}</b></div>
+        <div class="kpi"><span>Self-correction</span><b>${rows.filter(r=>r.self_corrections>0).length}</b></div>
+        <div class="kpi"><span>Tool call medie</span><b>${rows.length?(mean(rows.map(r=>r.tool_calls||0))).toFixed(2):"–"}</b></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="panel"><h2>Com'è andata ogni risposta</h2>
+    <div class="stack">${Object.keys(OUT).map(k=>counts[k]?`<i style="width:${counts[k]/Math.max(done,1)*100}%;background:var(${OUT[k][1]})" title="${OUT[k][0]}: ${counts[k]}"></i>`:"").join("")}</div>
+    <div class="legend">${Object.keys(OUT).filter(k=>counts[k]).map(k=>`<span style="--c:var(${OUT[k][1]})">${OUT[k][0]}: <b>${counts[k]}</b></span>`).join("")}</div>
+  </div>
+
+  <div class="cols">
+    <div class="panel"><h2>Per complessità SQL (A)</h2>${axisHtml("A")||'<div class="empty">–</div>'}</div>
+    <div class="panel"><h2>Per conoscenza semantica (B)</h2>${axisHtml("B")||'<div class="empty">–</div>'}</div>
+    <div class="panel"><h2>Per necessità di MCP (C)</h2>${axisHtml("C")||'<div class="empty">–</div>'}</div>
+    ${state.mcpEnabled?`<div class="panel"><h2>Uso dei tool per asse C</h2>
+      <table class="tooltbl"><thead><tr><th>Asse</th><th class="num">Precision</th><th class="num">Recall</th><th class="num">Domande</th></tr></thead><tbody>
+      ${toolByC.map(t=>`<tr><td><b>${t.c}</b></td><td class="num">${pct(t.prec)}</td><td class="num">${pct(t.rec)}</td><td class="num">${t.n}</td></tr>`).join("")}
+      </tbody></table>
+      <div class="meta" style="margin-top:8px">Dove i tool non servono (C0, e C1 con semantic layer completo) la precision vale 100% se il modello non ne chiama, 0% altrimenti; la recall non è definita.</div>
+    </div>`:""}
+  </div>
+
+  <div class="panel"><h2>Domande (verde: tutte corrette · arancione: una sola replica corretta · giallo: almeno 2 repliche corrette · rosso: tutte sbagliate · bordo blu: repliche ancora in corso)</h2>
+    <div id="gridWrap">${gridHtml}</div><div class="detail" id="detail" ${selected?"":"hidden"}>${selected?detail(selected,byQ[selected]||[]):""}</div>
+  </div>
+
+  <div class="panel"><h2>Tutte le risposte (dalla più recente) · ${feedRows.length}
+      <label style="display:inline-flex;margin-left:12px"><input type="checkbox" id="onlyWrong" ${onlyWrong?"checked":""}> solo sbagliate</label></h2>
+    <table><thead><tr><th>Domanda</th><th>Esito</th><th class="num">Latenza</th><th class="num">Token</th><th class="num">Tool</th></tr></thead><tbody>
+    ${feedRows.map(r=>{ const k=r.queryId+"#"+r.rep, o=OUT[r.outcome]||[r.outcome,"--pend"]; return `
+      <tr class="row" data-k="${k}"><td class="q"><b>${r.queryId}</b> <span class="tag">rep ${r.rep}</span>${esc(r.question)}
+        <button class="copy" data-copy="${r.queryId}" title="Copia tutte le query generate per ${r.queryId} + gold">Copia</button></td>
+      <td><span class="pill" style="background:var(${o[1]})">${o[0]}</span></td>
+      <td class="num">${fmtMs(r.latency_ms)}</td><td class="num">${(r.tokens??0).toLocaleString("it")}</td><td class="num">${r.tool_calls??0}</td></tr>
+      ${expanded.has(k)?`<tr><td colspan="5">${repBlock(r)}</td></tr>`:""}`; }).join("") || '<tr><td colspan="5" class="empty">Ancora nessuna risposta.</td></tr>'}
+    </tbody></table>
+  </div>`;
+}
+
+function chart(rows, nQ){
+  // una linea per replica: accuracy cumulativa sulle domande in ordine di benchmark,
+  // quindi indipendente dall'ordine in cui le repliche sono state eseguite
+  const byRep = {};
+  rows.forEach(r=>(byRep[r.rep] ||= []).push(r));
+  const reps = Object.keys(byRep).map(Number).sort((a,b)=>a-b);
+  if(!reps.some(k=>byRep[k].length>=2)) return '<div class="empty">Servono almeno due risposte nella stessa replica.</div>';
+  const order = {}; state.benchmark.forEach((b,i)=>order[b.id]=i);
+  const W=760,H=150,P=26;
+  const x=i=>P+(W-P-6)*i/Math.max(nQ-1,1), y=v=>H-P-(H-P-8)*v;
+  const vars=["--ok","--info","--mid","--bad"];
+  const series = reps.map((k,ci)=>{
+    const rs = byRep[k].slice().sort((a,b)=>order[a.queryId]-order[b.queryId]);
+    let ok=0; const pts = rs.map((r,i)=>{ ok+=r.ex?1:0; return [i, ok/(i+1)]; });
+    return {k, v: vars[ci%vars.length], dash: ci>=vars.length ? "4 3" : "none", pts};
+  });
+  const grid=[0,.25,.5,.75,1].map(v=>`<line x1="${P}" x2="${W-6}" y1="${y(v)}" y2="${y(v)}" stroke="${css("--line")}"/><text x="${P-5}" y="${y(v)+4}" font-size="10" text-anchor="end" fill="${css("--muted")}">${v*100}</text>`).join("");
+  const xl=[[0,"1","start"],[(nQ-1)/2,String(Math.round(nQ/2)),"middle"],[nQ-1,String(nQ),"end"]]
+    .map(([i,t,a])=>`<text x="${x(i)}" y="${H-10}" font-size="10" text-anchor="${a}" fill="${css("--muted")}">${t}</text>`).join("");
+  const lines = series.map(s=>{
+    const c=css(s.v), last=s.pts[s.pts.length-1];
+    return `<polyline fill="none" stroke="${c}" stroke-width="2" stroke-dasharray="${s.dash}" points="${s.pts.map(p=>x(p[0]).toFixed(1)+","+y(p[1]).toFixed(1)).join(" ")}"/>`+
+           `<circle cx="${x(last[0]).toFixed(1)}" cy="${y(last[1]).toFixed(1)}" r="3" fill="${c}"/>`;
+  }).join("");
+  return `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Accuracy cumulativa per replica, in ordine di benchmark">${grid}${xl}${lines}</svg>
+  <div class="legend">${series.map(s=>`<span style="--c:var(${s.v})">Run ${s.k+1}</span>`).join("")}<span style="--c:transparent">ascisse: domande in ordine di benchmark</span></div>`;
+}
+
+function repBlock(r){
+  const o=OUT[r.outcome]||[r.outcome];
+  return `<div><span class="tag">${o[0]}</span><span class="tag">${r.reason?esc(r.reason.slice(0,140)):""}</span>
+    ${r.called_tools.length?`<span class="tag">tool: ${esc(r.called_tools.join(", "))}</span>`:""}
+    ${r.self_corrections?`<span class="tag">self-correction: ${r.self_corrections}</span>`:""}
+    ${r.n_pred_rows!=null?`<span class="tag">righe restituite: ${r.n_pred_rows}</span>`:""}
+    ${r.error&&!r.ex?`<div class="err" style="margin-top:6px">${esc(r.error)}</div>`:""}
+    <pre>${esc(r.sql ?? "(nessun SQL)")}</pre></div>`;
+}
+
+function detail(qid, rs){
+  const b = state.benchmark.find(x=>x.id===qid);
+  const q = rs[0]?.question || "";
+  const gold = state.rows.find(r=>r.queryId===qid)?.gold_sql;
+  return `<h4>${qid} <span class="tag">${b.a}</span><span class="tag">${b.b}</span><span class="tag">${b.c}</span>
+    <button class="copy" data-copy="${qid}">Copia tutte le query + gold</button></h4>
+    <div>${esc(q)}</div>
+    ${rs.map(r=>`<div style="margin-top:10px"><b>Rep ${r.rep}</b> ${repBlock(r)}</div>`).join("") || '<div class="meta">Ancora nessuna risposta per questa domanda.</div>'}
+    ${gold?`<div style="margin-top:10px"><b>Gold SQL</b><pre>${esc(gold)}</pre></div>`:""}`;
+}
+
+function copyText(qid){
+  const rs = state.rows.filter(r=>r.queryId===qid).sort((a,b)=>a.rep-b.rep);
+  if(!rs.length) return null;
+  const sep = "-- " + "=".repeat(60);
+  const parts = [`-- ${qid}: ${rs[0].question}`];
+  rs.forEach(r=>parts.push(`${sep}\n-- Rep ${r.rep} · ${(OUT[r.outcome]||[r.outcome])[0]}\n${r.sql ?? "-- (nessun SQL generato)"}`));
+  if(rs[0].gold_sql) parts.push(`${sep}\n-- GOLD\n${rs[0].gold_sql}`);
+  return parts.join("\n\n");
+}
+async function copyToClipboard(text){
+  try{ await navigator.clipboard.writeText(text); }
+  catch{ const t=document.createElement("textarea"); t.value=text; document.body.appendChild(t); t.select(); document.execCommand("copy"); t.remove(); }
+}
+
+document.addEventListener("click", async e=>{
+  const cp = e.target.closest(".copy");
+  if(cp){
+    const text = copyText(cp.dataset.copy);
+    await copyToClipboard(text ?? "");
+    cp.textContent = text ? "Copiato ✓" : "Niente da copiare";
+    return;
+  }
+  const cell = e.target.closest(".cell"), row = e.target.closest("tr.row");
+  if(cell){ selected = selected===cell.dataset.q ? null : cell.dataset.q; render(); }
+  else if(row){ const k=row.dataset.k; expanded.has(k)?expanded.delete(k):expanded.add(k); render(); }
+  else if(e.target.id==="onlyWrong"){ onlyWrong = e.target.checked; render(); }
+});
+$("#runSel").addEventListener("change", ()=>{ lastCount=-1; selected=null; expanded.clear(); refresh(); });
+// i dettagli del dettaglio domanda sono già in render(): nessun fetch extra
+refresh(); setInterval(refresh, 3000);
+</script>
+</body>
+</html>

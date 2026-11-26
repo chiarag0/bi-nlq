@@ -93,7 +93,6 @@ public abstract class BenchmarkRunnerTest {
                 String nlQuery = question.get("question").asString();
                 int startRep = Math.max(nextRep.getOrDefault(id, 0),
                         linesById.getOrDefault(id, List.of()).size());
-                List<String> newLines = new ArrayList<>();
 
                 for (int r = 0; r < numReps; r++) {
                     int rep = startRep + r;
@@ -130,11 +129,10 @@ public abstract class BenchmarkRunnerTest {
                         entry.put("error", "Benchmark exception: " + e.getMessage());
                     }
 
-                    newLines.add(objectMapper.writeValueAsString(entry));
+                    linesById.computeIfAbsent(id, k -> new ArrayList<>())
+                            .add(objectMapper.writeValueAsString(entry));
+                    writeGrouped(outFile, linesById, orderedIds);
                 }
-
-                linesById.computeIfAbsent(id, k -> new ArrayList<>()).addAll(newLines);
-                writeGrouped(outFile, linesById, orderedIds);
             }
         }
     }
